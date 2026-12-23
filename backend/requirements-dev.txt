@@ -1,0 +1,6 @@
+# Development tools, kept out of production installs
+-r requirements.txt
+pytest==9.2.0   # Test runner
+httpx2==2.18.1  # Needed by FastAPI's TestClient
+ruff==0.17.8    # Linter and formatter
+mypy==2.5.0     # Static type checker

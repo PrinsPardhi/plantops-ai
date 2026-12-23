@@ -1,0 +1,4 @@
+# Runtime dependencies
+fastapi==0.168.4            # Web framework
+uvicorn==0.58.0             # ASGI server that runs FastAPI
+pydantic-settings==2.16.4   # Typed configuration from environment variables

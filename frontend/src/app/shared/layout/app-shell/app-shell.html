@@ -1,0 +1,7 @@
+<app-sidebar id="sidebar" [class.open]="menuOpen()" (navigated)="closeMenu()" />
+<div>
+  <app-header [menuOpen]="menuOpen()" (menuToggled)="toggleMenu()" />
+  <main>
+    <router-outlet />
+  </main>
+</div>

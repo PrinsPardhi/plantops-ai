@@ -1,0 +1,45 @@
+:host {
+  display: grid;
+  grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+  min-height: 100vh;
+}
+
+app-sidebar {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+}
+
+main {
+  max-width: 1200px;
+  padding: 32px 24px;
+}
+
+@media (max-width: 860px) {
+  :host {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* visibility also removes the closed menu from keyboard navigation. */
+  app-sidebar {
+    position: fixed;
+    top: var(--header-height);
+    z-index: 1;
+    width: var(--sidebar-width);
+    height: calc(100vh - var(--header-height));
+    visibility: hidden;
+
+    &.open {
+      visibility: visible;
+    }
+  }
+
+  app-header {
+    position: sticky;
+    top: 0;
+  }
+
+  main {
+    padding: 24px 16px;
+  }
+}

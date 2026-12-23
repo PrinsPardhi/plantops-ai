@@ -1,0 +1,14 @@
+<p class="brand">PlantOps <span>AI</span></p>
+<nav aria-label="Main">
+  @for (item of items; track item.path) {
+    <a
+      [routerLink]="item.path"
+      routerLinkActive="active"
+      ariaCurrentWhenActive="page"
+      (click)="navigated.emit()"
+    >
+      <app-icon [name]="item.icon" />
+      {{ item.label }}
+    </a>
+  }
+</nav>

@@ -1,0 +1,46 @@
+<app-page-header heading="Dashboard" description="System status and workspaces at a glance." />
+
+<section class="status" aria-labelledby="status-heading">
+  @let status = apiStatus();
+  <div class="status-title">
+    <h2 id="status-heading">System status</h2>
+    <app-status-badge [state]="status.state" />
+  </div>
+  @switch (status.state) {
+    @case ('online') {
+      <dl>
+        <div>
+          <dt>Service</dt>
+          <dd>{{ status.details.service }}</dd>
+        </div>
+        <div>
+          <dt>Version</dt>
+          <dd>{{ status.details.version }}</dd>
+        </div>
+        <div>
+          <dt>Environment</dt>
+          <dd>{{ status.details.environment }}</dd>
+        </div>
+      </dl>
+    }
+    @case ('offline') {
+      <p>{{ status.reason }} The status refreshes every 30 seconds.</p>
+    }
+    @default {
+      <p>Contacting the API.</p>
+    }
+  }
+</section>
+
+<h2 class="section-heading">Workspaces</h2>
+<ul>
+  @for (workspace of workspaces; track workspace.path) {
+    <li>
+      <a [routerLink]="workspace.path">
+        <app-icon [name]="workspace.icon" />
+        <strong>{{ workspace.name }}</strong>
+        <span>{{ workspace.description }}</span>
+      </a>
+    </li>
+  }
+</ul>

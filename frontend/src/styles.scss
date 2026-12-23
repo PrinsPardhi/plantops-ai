@@ -1,0 +1,44 @@
+/* Design tokens: components use these variables instead of repeating raw values. */
+:root {
+  --color-bg: #f3f5f6;
+  --color-surface: #ffffff;
+  --color-border: #d9dfe2;
+  --color-text: #17242b;
+  --color-text-muted: #56666f;
+  --color-sidebar: #14262e;
+  --color-sidebar-hover: #20373f;
+  --color-sidebar-text: #c3d0d5;
+  --color-accent: #f28c28;
+  --color-link: #0b6478;
+  --color-ok: #1d7a46;
+  --color-error: #b3352b;
+  --radius: 6px;
+  --sidebar-width: 232px;
+  --header-height: 56px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}

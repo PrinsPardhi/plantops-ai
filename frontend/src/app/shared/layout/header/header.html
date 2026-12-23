@@ -1,0 +1,11 @@
+<button
+  type="button"
+  aria-label="Toggle navigation"
+  aria-controls="sidebar"
+  [attr.aria-expanded]="menuOpen()"
+  (click)="menuToggled.emit()"
+>
+  <app-icon name="menu" />
+</button>
+<p>Manufacturing knowledge platform</p>
+<app-status-badge role="status" [state]="apiStatus().state" />
