@@ -1,0 +1,2 @@
+# Use LF everywhere so formatting checks give the same result on every machine.
+* text=auto eol=lf
