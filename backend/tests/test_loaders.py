@@ -5,7 +5,7 @@ import zipfile
 
 import pytest
 
-from app.ingestion.chunking import split_into_chunks
+from app.ingestion.chunking import split_into_parents
 from app.ingestion.loaders import DocumentLoadError, Section, load_document
 from app.ingestion.validation import (
     DocumentType,
@@ -104,11 +104,14 @@ def test_folders_are_removed_from_file_names() -> None:
     assert clean_file_name("..\\..\\secret/report.pdf") == "report.pdf"
 
 
-def test_chunks_respect_the_size_and_keep_their_location() -> None:
+def test_parents_and_chunks_respect_their_sizes_and_keep_the_location() -> None:
     sections = [Section("word " * 100, "Page 1"), Section("short", "Page 2")]
 
-    chunks = split_into_chunks(sections, size=100, overlap=20)
+    parents = split_into_parents(sections, parent_size=300, chunk_size=100, chunk_overlap=20)
 
-    assert all(len(chunk.text) <= 100 for chunk in chunks)
-    assert [chunk.index for chunk in chunks] == list(range(len(chunks)))
-    assert (chunks[-1].text, chunks[-1].location) == ("short", "Page 2")
+    assert [parent.index for parent in parents] == [0, 1, 2]
+    assert [parent.location for parent in parents] == ["Page 1", "Page 1", "Page 2"]
+    assert all(len(parent.text) <= 300 for parent in parents)
+    assert len(parents[0].chunks) > 1
+    for parent in parents:
+        assert all(len(chunk) <= 100 and chunk in parent.text for chunk in parent.chunks)

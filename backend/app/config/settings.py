@@ -8,6 +8,8 @@ from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import URL
 
+from app.config.retrieval import RetrievalSettings
+
 # settings.py -> config -> app -> backend -> plantops-ai
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 
@@ -21,6 +23,8 @@ class Settings(BaseSettings):
 
     model_config = SettingsConfigDict(
         env_prefix="PLANTOPS_",
+        # Nested settings: PLANTOPS_RETRIEVAL__RRF_K sets retrieval.rrf_k.
+        env_nested_delimiter="__",
         env_file=PROJECT_ROOT / ".env",
         env_file_encoding="utf-8",
         # "DEEPINFRA_API_KEY=" in .env means "not set", not "an empty key".
@@ -32,12 +36,15 @@ class Settings(BaseSettings):
 
     # Application
     app_name: str = "PlantOps AI"
-    app_version: str = "0.2.0"
+    app_version: str = "0.3.0"
     environment: Literal["development", "test", "production"] = "development"
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
     api_v1_prefix: str = "/api/v1"
     # Lists are written as JSON in the environment: ["http://localhost:4200"]
     cors_origins: list[str] = ["http://localhost:4200"]
+
+    # Every document belongs to a tenant. Until sign-in exists, everyone uses this one.
+    default_tenant_id: str = Field("default", min_length=1, max_length=64)
 
     # PostgreSQL. A full database_url wins over the separate parts.
     database_url: str | None = None
@@ -53,7 +60,11 @@ class Settings(BaseSettings):
 
     # AI providers. Adding a provider means extending these lists and app/ai/factory.py.
     llm_provider: Literal["deepinfra"] = "deepinfra"
-    embedding_provider: Literal["deepinfra"] = "deepinfra"
+    embedding_provider: Literal["deepinfra", "local"] = "deepinfra"
+    # Used by the "local" provider. Must be a model that fastembed supports.
+    local_embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2"
+    # Models that run on this machine are downloaded to this folder.
+    model_cache_folder: Path = PROJECT_ROOT / ".models"
     llm_max_tokens: int = Field(2048, gt=0)
     ai_timeout_seconds: float = Field(60, gt=0)
     deepinfra_api_key: SecretStr | None = Field(None, validation_alias="DEEPINFRA_API_KEY")
@@ -69,11 +80,18 @@ class Settings(BaseSettings):
     max_upload_bytes: int = Field(20 * 1024 * 1024, gt=0)
     chunk_size: int = Field(1000, gt=0)
     chunk_overlap: int = Field(150, ge=0)
+    # "template" describes chunks with file name, title and location. "model" adds a sentence
+    # written by the language model, which costs one call per document section.
+    chunk_context: Literal["template", "model"] = "template"
 
-    # Retrieval
-    retrieval_top_k: int = Field(5, ge=1, le=20)
-    # Cosine similarity. The right value depends on the embedding model.
-    retrieval_score_threshold: float = Field(0.4, ge=-1, le=1)
+    retrieval: RetrievalSettings = RetrievalSettings()
+
+    @property
+    def embedding_model(self) -> str:
+        """The name of the model that the chosen embedding provider uses."""
+        if self.embedding_provider == "local":
+            return self.local_embedding_model
+        return self.deepinfra_embedding_model or "unconfigured"
 
     @property
     def sqlalchemy_url(self) -> str:

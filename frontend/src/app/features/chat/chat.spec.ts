@@ -17,6 +17,7 @@ const CITATION = {
   location: 'Page 1',
   chunk_index: 0,
   score: 0.8,
+  score_type: 'rerank' as const,
   excerpt: 'The coolant filter was clogged.',
 };
 
@@ -69,6 +70,7 @@ describe('Chat', () => {
     expect(request.request.body).toEqual({
       question: 'Why did machine EL-8 overheat?',
       document_ids: [],
+      strategy: null,
     });
 
     const token = toText({ type: 'token', text: 'The filter [9]' });
@@ -107,6 +109,14 @@ describe('Chat', () => {
     fixture.detectChanges();
 
     expect(element.querySelector('[role=alert]')?.textContent).toBe('Not today.');
+  });
+
+  it('sends the chosen search method', () => {
+    const select = element.querySelector<HTMLSelectElement>('#strategy')!;
+    select.value = 'advanced';
+    select.dispatchEvent(new Event('change'));
+
+    expect(ask('Why?').request.body).toMatchObject({ strategy: 'advanced' });
   });
 
   it('never renders HTML from an answer', () => {

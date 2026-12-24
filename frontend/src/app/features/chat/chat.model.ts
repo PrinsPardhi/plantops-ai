@@ -1,9 +1,14 @@
 import { ErrorDetail } from '../../core/api/api-error';
 
+/** Mirrors RetrievalStrategy in backend/app/config/retrieval.py. */
+export type RetrievalStrategy = 'dense' | 'sparse' | 'hybrid' | 'hybrid_rerank' | 'advanced';
+
 /** These types mirror backend/app/schemas/chat.py. */
 export interface ChatRequest {
   readonly question: string;
   readonly document_ids: readonly string[];
+  /** Null uses the default of the backend. */
+  readonly strategy: RetrievalStrategy | null;
 }
 
 export interface Citation {
@@ -13,6 +18,8 @@ export interface Citation {
   readonly location: string | null;
   readonly chunk_index: number;
   readonly score: number;
+  /** Only scores of the same type can be compared. */
+  readonly score_type: 'dense' | 'sparse' | 'fusion' | 'rerank';
   readonly excerpt: string;
 }
 

@@ -4,9 +4,10 @@ PlantOps AI is a modular monolith: one backend application, divided into modules
 responsibilities. This keeps development simple while leaving room to separate modules later.
 
 ```
-Browser (Angular) --> FastAPI --> PostgreSQL   which documents exist, and their status
-                              --> Qdrant       text chunks and their vectors
-                              --> DeepInfra    embeddings and answers
+Browser (Angular) --> FastAPI --> PostgreSQL   documents, their status and their sections
+                              --> Qdrant       text chunks in a dense and a sparse index
+                              --> DeepInfra    embeddings, answers and query planning
+                              --> reranker     runs inside the backend process
 ```
 
 Redis already runs in Docker Compose, but is not used yet.
@@ -21,15 +22,16 @@ searches your documents first, and gives the model only the matching text to ans
 ```
 upload --> validate --> save as "pending" --> response to the browser
                              |
-                             +--> background: load --> chunk --> embed --> index --> "ready"
+                             +--> background: load --> split --> describe --> index --> "ready"
 ```
 
 1. **Validate** (`ingestion/validation.py`): checks size, type and that the content matches the type.
 2. **Detect duplicates** (`services/document_service.py`): compares the SHA-256 hash of the content.
 3. **Load** (`ingestion/loaders.py`): extracts text in sections, each with a location like "Page 3".
-4. **Chunk** (`ingestion/chunking.py`): cuts sections into overlapping pieces of up to 1,000 characters.
-5. **Embed** (`ai/`): turns each chunk into a vector. Texts with similar meaning get similar vectors.
-6. **Index** (`retrieval/vector_store.py`): stores vectors, text and location in Qdrant.
+4. **Split** (`ingestion/chunking.py`): cuts sections into parents of up to 2,000 characters, and
+   each parent into overlapping chunks of up to 1,000 characters.
+5. **Describe** (`ingestion/contextualization.py`): adds where each chunk belongs, next to its text.
+6. **Index** (`retrieval/search_index.py`): saves every chunk in the dense and the sparse index.
 
 `ingestion/pipeline.py` runs steps 3 to 6. If one fails, it removes partial chunks and saves the
 reason, which the documents page shows.
@@ -37,12 +39,13 @@ reason, which the documents page shows.
 ### Answering a question
 
 ```
-question --> embed --> search Qdrant --> prompt with numbered sources --> model --> check citations
-                            |
-                            +--> nothing similar enough: "insufficient evidence", no model call
+question --> retrieve --> prompt with numbered sources --> model --> check citations
+                 |
+                 +--> nothing found: "insufficient evidence", no model call
 ```
 
-1. **Retrieve** (`retrieval/retriever.py`): finds the most similar chunks above a minimum similarity.
+1. **Retrieve** (`retrieval/pipeline.py`): finds the best chunks. [Retrieval](retrieval.md) explains
+   every step with an example.
 2. **Build the prompt** (`rag/prompt.py`): numbers the chunks and tells the model to use only them.
 3. **Generate** (`ai/deepinfra.py`): the model answers and cites sources by number.
 4. **Check citations** (`rag/citations.py`): removes numbers that do not exist. An answer without any
@@ -70,13 +73,14 @@ replaces the streamed text. Errors need their own event because status 200 has a
 | `dependencies/` | Builds the services that FastAPI injects into routes | `api/` |
 | `services/` | Business logic: managing documents and answering questions | `api/` |
 | `ingestion/` | Turns a file into indexed chunks | `api/`, `services/` |
-| `retrieval/` | Finds chunks. The only module that knows Qdrant | `services/`, `ingestion/` |
+| `retrieval/` | Finds chunks. Only `chunk_collection.py` knows Qdrant | `services/`, `ingestion/` |
+| `evaluation/` | Measures retrieval quality with a fixed set of questions | Run by hand |
 | `rag/` | Prompt and citation rules | `services/` |
 | `ai/` | AI providers. The only module that knows DeepInfra | `ingestion/`, `retrieval/`, `services/` |
 | `repositories/` | Database queries | `services/` |
 | `models/` | Database tables (SQLAlchemy) | `repositories/`, `ingestion/` |
 | `config/` | Typed settings read from the environment | `main.py`, `dependencies/` |
-| `core/` | Logging, errors, request IDs and shared connections | `main.py` |
+| `core/` | Logging, errors, request IDs. `resources.py` creates and connects all modules | `main.py` |
 
 `backend/migrations/` contains the database migrations. After changing a model, create one with
 `.venv\Scripts\python.exe -m alembic revision --autogenerate -m "description"` and review it.
@@ -135,13 +139,19 @@ RxJS handles requests, streams and polling; signals hold what the page shows.
 | SQL injection | All queries use SQLAlchemy parameters |
 
 The protection against hidden instructions lowers the risk but cannot remove it. That becomes more
-important once agents can perform actions. **Sign-in and tenant separation are still missing.**
+important once agents can perform actions.
+
+Every document, chunk and search carries a tenant ID, and both indexes and all document queries filter
+by it. **Sign-in is still missing**, so everyone shares the tenant `default`. When it is added, only
+`get_tenant_id` in `dependencies/services.py` has to change.
 
 ## Decisions
 
 | Decision | Reason |
 | --- | --- |
-| DeepInfra also provides the embeddings | It has an embeddings endpoint, so a local model and PyTorch (several GB) are not needed |
+| DeepInfra also provides the embeddings | It has an embeddings endpoint. A local model is available as an alternative |
+| BM25 vectors are stored in Qdrant | No separate search server, and the same filters as the dense index. Our own code calculates the word weights |
+| `fastembed` runs the reranker | It uses ONNX instead of PyTorch, which would need several hundred MB more |
 | One Qdrant collection per embedding model | Vectors from different models cannot be compared |
 | FastAPI background tasks instead of Celery | Enough for one user. The pipeline is a separate class, so it can move to Celery |
 | Uploaded files are not kept, only their text chunks | Less sensitive data to protect. Changing the chunk size means uploading again |

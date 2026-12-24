@@ -4,6 +4,7 @@ from collections.abc import AsyncIterator
 
 from app.ai.deepinfra import DeepInfraChat, DeepInfraEmbeddings
 from app.ai.interfaces import ChatProvider, EmbeddingProvider, Prompt
+from app.ai.local import LocalEmbeddings
 from app.config.settings import Settings
 from app.core.exceptions import AppError
 
@@ -34,6 +35,10 @@ def create_embedding_provider(settings: Settings) -> EmbeddingProvider:
                 base_url=settings.deepinfra_base_url,
                 model=settings.deepinfra_embedding_model,
                 timeout_seconds=settings.ai_timeout_seconds,
+            )
+        case "local":
+            return LocalEmbeddings(
+                settings.local_embedding_model, cache_folder=settings.model_cache_folder
             )
 
 

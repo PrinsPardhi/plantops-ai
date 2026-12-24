@@ -8,8 +8,8 @@ from app.core.exceptions import AppError
 from app.core.request_context import request_id_var
 from app.rag.citations import Citation, resolve_citations
 from app.rag.prompt import INSUFFICIENT_EVIDENCE, build_prompt
-from app.retrieval.retriever import Retriever
-from app.retrieval.vector_store import RetrievedChunk, SearchFilter
+from app.retrieval.pipeline import RetrievalPipeline, RetrievalResult
+from app.retrieval.types import RetrievedChunk, SearchFilter
 from app.schemas.chat import (
     ChatEvent,
     ChatRequest,
@@ -20,17 +20,27 @@ from app.schemas.chat import (
     TokenEvent,
 )
 from app.schemas.error import ErrorDetail
+from app.schemas.search import SearchDiagnostics, SearchHit, SearchRequest, SearchResponse
 
 logger = logging.getLogger(__name__)
 
 
 class RagService:
-    def __init__(self, *, retriever: Retriever, chat: ChatProvider) -> None:
-        self._retriever = retriever
+    def __init__(self, *, retrieval: RetrievalPipeline, chat: ChatProvider, tenant_id: str) -> None:
+        self._retrieval = retrieval
         self._chat = chat
+        self._tenant_id = tenant_id
+
+    async def search(self, request: SearchRequest) -> SearchResponse:
+        """Only retrieve, to see which sources an answer would be based on, and why."""
+        result = await self._retrieve(request)
+        return SearchResponse(
+            results=[_to_search_hit(chunk) for chunk in result.chunks],
+            diagnostics=SearchDiagnostics.model_validate(result.diagnostics),
+        )
 
     async def answer(self, request: ChatRequest) -> ChatResponse:
-        chunks = await self._retrieve(request)
+        chunks = (await self._retrieve(request)).chunks
         if not chunks:
             return _no_evidence()
         answer = await self._chat.generate(build_prompt(request.question, chunks))
@@ -39,7 +49,7 @@ class RagService:
     async def stream(self, request: ChatRequest) -> AsyncIterator[ChatEvent]:
         """Yield tokens and finish with exactly one DoneEvent or ErrorEvent."""
         try:
-            chunks = await self._retrieve(request)
+            chunks = (await self._retrieve(request)).chunks
             if not chunks:
                 yield DoneEvent(response=_no_evidence())
                 return
@@ -55,20 +65,31 @@ class RagService:
             logger.exception("Streaming an answer failed")
             yield _to_error_event("internal_error", "An unexpected error occurred.")
 
-    async def _retrieve(self, request: ChatRequest) -> list[RetrievedChunk]:
+    async def _retrieve(self, request: SearchRequest) -> RetrievalResult:
         filters = SearchFilter(
+            tenant_id=self._tenant_id,
             document_ids=request.document_ids,
             file_types=[file_type.value for file_type in request.file_types],
         )
-        chunks = await self._retriever.retrieve(
-            request.question, filters=filters, top_k=request.top_k
+        result = await self._retrieval.retrieve(
+            request.question, filters=filters, strategy=request.strategy, top_k=request.top_k
         )
-        # Scores help to tune the threshold. The question is not logged: it is user data.
-        logger.info(
+        diagnostics = result.diagnostics
+        # The question and the generated queries are not logged: they are user data.
+        logger.log(
+            logging.WARNING if diagnostics.warnings else logging.INFO,
             "Chunks retrieved",
-            extra={"context": {"scores": [round(chunk.score, 3) for chunk in chunks]}},
+            extra={
+                "context": {
+                    "strategy": diagnostics.strategy,
+                    "candidates": diagnostics.candidate_count,
+                    "scores": [round(chunk.final_score, 3) for chunk in result.chunks],
+                    "milliseconds": {s.name: s.duration_ms for s in diagnostics.stages},
+                    "warnings": diagnostics.warnings,
+                }
+            },
         )
-        return chunks
+        return result
 
 
 def _no_evidence() -> ChatResponse:
@@ -86,15 +107,30 @@ def _to_response(answer: str, chunks: list[RetrievedChunk]) -> ChatResponse:
 
 
 def _to_citation_response(citation: Citation) -> CitationResponse:
-    chunk = citation.chunk
+    chunk, record = citation.chunk, citation.chunk.record
     return CitationResponse(
         number=citation.number,
-        document_id=chunk.document_id,
-        file_name=chunk.file_name,
-        location=chunk.location,
-        chunk_index=chunk.chunk_index,
-        score=round(chunk.score, 3),
-        excerpt=chunk.text,
+        document_id=record.document_id,
+        file_name=record.file_name,
+        location=record.location,
+        chunk_index=record.chunk_index,
+        score=round(chunk.final_score, 3),
+        score_type=chunk.final_score_type,
+        excerpt=chunk.evidence,
+    )
+
+
+def _to_search_hit(chunk: RetrievedChunk) -> SearchHit:
+    record = chunk.record
+    return SearchHit(
+        document_id=record.document_id,
+        file_name=record.file_name,
+        location=record.location,
+        chunk_index=record.chunk_index,
+        scores={score_type: round(score, 4) for score_type, score in chunk.scores.items()},
+        text=record.text,
+        context=record.context,
+        parent_text=chunk.parent_text,
     )
 
 

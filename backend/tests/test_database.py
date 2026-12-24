@@ -23,6 +23,29 @@ def test_migrations_create_exactly_the_tables_of_the_models(settings: Settings) 
     command.check(config)
 
 
+def test_old_documents_must_be_uploaded_again_after_the_migration(settings: Settings) -> None:
+    config = Config(BACKEND / "alembic.ini")
+    config.attributes["database_url"] = settings.sqlalchemy_url
+    command.upgrade(config, "0001")
+    engine = create_engine(settings.sqlalchemy_url.replace("+aiosqlite", ""))
+    with engine.begin() as connection:
+        connection.execute(
+            text(
+                "INSERT INTO documents (id, file_name, file_type, size_bytes, sha256, status, "
+                "chunk_count, file_metadata) "
+                "VALUES ('a', 'old.txt', 'txt', 1, 'hash', 'ready', 3, '{}')"
+            )
+        )
+
+    command.upgrade(config, "head")
+
+    with engine.begin() as connection:
+        row = connection.execute(text("SELECT tenant_id, status FROM documents")).one()
+    assert tuple(row) == ("default", "failed")
+    command.downgrade(config, "0001")
+    engine.dispose()
+
+
 def test_interrupted_documents_are_failed_at_startup(
     client: TestClient, settings: Settings
 ) -> None:

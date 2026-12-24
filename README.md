@@ -2,9 +2,10 @@
 
 An agentic RAG and knowledge intelligence platform for manufacturing operations.
 
-**Status: Phase 1, basic RAG.** Upload manufacturing documents, ask questions and get answers that
-are based only on those documents, with citations. If the documents do not contain the answer, the
-assistant says so.
+**Status: Phase 2, advanced retrieval.** Upload manufacturing documents, ask questions and get
+answers that are based only on those documents, with citations. If the documents do not contain the
+answer, the assistant says so. The search combines meaning and exact words, reranks the results and
+can split complex questions.
 
 > There is no sign-in yet: everyone who can reach the API can see all documents. Run it only on your
 > own machine and do not upload confidential files.
@@ -83,7 +84,42 @@ docker compose --env-file .env -f infrastructure/docker/docker-compose.yml down
 5. Ask something the documents do not cover, such as *What does the canteen serve on Friday?* The
    assistant should answer that it cannot find sufficient evidence.
 
+The first question downloads the reranker model (about 90 MB) to `.models/`, so it takes longer.
+
+**After updating from Phase 1**, run `alembic upgrade head` and upload your documents again: the new
+search needs new indexes.
+
 The sample documents are fictional. `scripts/create_sample_data.py` creates them.
+
+## Search methods
+
+Choose one under the question on the chat page, or send `strategy` with a request. The default is
+`PLANTOPS_RETRIEVAL__STRATEGY`.
+
+| Strategy | What it does | Good for |
+| --- | --- | --- |
+| `dense` | Compares meaning | Questions that use other words than the document |
+| `sparse` | BM25, compares words | Codes such as P-802 or E-311 |
+| `hybrid` | Both, merged with Reciprocal Rank Fusion | Both, very fast |
+| `hybrid_rerank` | `hybrid`, then a cross-encoder sorts the candidates | Default |
+| `advanced` | Also rewrites or splits the question and gives the model whole sections | Comparisons, questions with several parts |
+
+`/search` shows the found chunks, all scores and the duration of each step, without an answer:
+
+```powershell
+$body = @{ question = "Compare EL-8 and EL-9"; strategy = "advanced"; top_k = 3 } | ConvertTo-Json
+Invoke-RestMethod -Method Post -Uri http://localhost:8000/api/v1/search -ContentType application/json `
+  -Body $body | ConvertTo-Json -Depth 5
+```
+
+## Benchmark
+
+```powershell
+cd backend
+.venv\Scripts\python.exe -m app.evaluation.benchmark
+```
+
+It needs neither Docker nor an API key. See [the results and their limits](docs/benchmark.md).
 
 ## API
 
@@ -95,6 +131,7 @@ The sample documents are fictional. `scripts/create_sample_data.py` creates them
 | `DELETE /api/v1/documents/{document_id}` | Delete a document and its chunks |
 | `POST /api/v1/chat` | Get the answer in one piece |
 | `POST /api/v1/chat/stream` | Get the answer while it is written (server-sent events) |
+| `POST /api/v1/search` | Get the matching chunks with scores and diagnostics |
 | `GET /api/v1/health` | Check that the API is running |
 
 ```powershell
@@ -119,18 +156,19 @@ tests need neither Docker nor an API key: they use SQLite, an in-memory Qdrant a
 | `backend/` | FastAPI application, database migrations and tests |
 | `infrastructure/docker/` | Docker Compose file for PostgreSQL, Redis and Qdrant |
 | `sample-data/` | Fictional documents to try the application |
-| `docs/` | [Architecture](docs/architecture.md): every important folder and how they interact |
+| `docs/` | [Architecture](docs/architecture.md), [retrieval](docs/retrieval.md) and [benchmark](docs/benchmark.md) |
 | `scripts/` | Developer scripts |
 
 ## Configuration
 
-- `.env.example` explains every variable. Backend variables start with `PLANTOPS_`, except the ones
+- `.env.example` explains every variable. A double underscore marks a group: `PLANTOPS_RETRIEVAL__`. Backend variables start with `PLANTOPS_`, except the ones
   shared with Docker Compose (`POSTGRES_`) and the DeepInfra ones.
 - Frontend settings are in `frontend/src/environments/`. They are public, so never put secrets there.
 - `.env` is ignored by Git. Add new variables to `.env.example` without real values.
 
 ## Known limits
 
+- The word search (BM25) treats word forms and very common words as English.
 - Scanned PDFs are rejected, because text recognition (OCR) is not included.
 - Each question is answered on its own. Earlier questions are not remembered.
 - Processing is lost when the backend restarts. Such documents are marked as failed; upload them again.

@@ -5,7 +5,6 @@ fake AI providers. They need neither Docker nor an API key.
 """
 
 from collections.abc import Iterator
-from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -14,11 +13,12 @@ from fastapi.testclient import TestClient
 from fpdf import FPDF
 from sqlalchemy import create_engine
 
+from app.config.retrieval import RetrievalSettings
 from app.config.settings import PROJECT_ROOT, Settings
-from app.core.resources import create_resources
+from app.core.resources import Resources, create_resources
 from app.main import create_app
 from app.models.base import Base
-from tests.fakes import FakeChat, FakeEmbeddings
+from tests.fakes import FakeChat, FakeEmbeddings, FakeReranker
 
 SAMPLE_DATA = PROJECT_ROOT / "sample-data"
 
@@ -33,7 +33,7 @@ def settings(tmp_path: Path) -> Settings:
         database_url=f"sqlite+aiosqlite:///{database}",
         qdrant_url=":memory:",
         # Word counts give lower scores than a real embedding model.
-        retrieval_score_threshold=0.15,
+        retrieval=RetrievalSettings(dense_score_threshold=0.15),
     )
 
 
@@ -48,11 +48,23 @@ def chat() -> FakeChat:
 
 
 @pytest.fixture
-def app(settings: Settings, embeddings: FakeEmbeddings, chat: FakeChat) -> FastAPI:
+def reranker() -> FakeReranker:
+    return FakeReranker()
+
+
+@pytest.fixture
+def resources(
+    settings: Settings, embeddings: FakeEmbeddings, chat: FakeChat, reranker: FakeReranker
+) -> Resources:
+    """The real modules with fake AI models and an empty database."""
     engine = create_engine(settings.sqlalchemy_url.replace("+aiosqlite", ""))
     Base.metadata.create_all(engine)
     engine.dispose()
-    resources = replace(create_resources(settings), embeddings=embeddings, chat=chat)
+    return create_resources(settings, embeddings=embeddings, chat=chat, reranker=reranker)
+
+
+@pytest.fixture
+def app(settings: Settings, resources: Resources) -> FastAPI:
     return create_app(settings, resources)
 
 

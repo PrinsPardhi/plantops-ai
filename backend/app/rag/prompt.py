@@ -3,7 +3,7 @@
 from html import escape
 
 from app.ai.interfaces import Prompt
-from app.retrieval.vector_store import RetrievedChunk
+from app.retrieval.types import RetrievedChunk
 
 INSUFFICIENT_EVIDENCE = (
     "I cannot find sufficient evidence in the available documents to answer this question."
@@ -35,8 +35,8 @@ def build_prompt(question: str, chunks: list[RetrievedChunk]) -> Prompt:
 
 def _format_source(number: int, chunk: RetrievedChunk) -> str:
     # Escaping stops a document from closing the tag early and posing as part of our prompt.
-    location = f' location="{escape(chunk.location)}"' if chunk.location else ""
+    location = f' location="{escape(chunk.record.location)}"' if chunk.record.location else ""
     return (
-        f'<source number="{number}" file="{escape(chunk.file_name)}"{location}>\n'
-        f"{escape(chunk.text, quote=False)}\n</source>"
+        f'<source number="{number}" file="{escape(chunk.record.file_name)}"{location}>\n'
+        f"{escape(chunk.evidence, quote=False)}\n</source>"
     )

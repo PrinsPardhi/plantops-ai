@@ -1,6 +1,6 @@
 """The documents table: what was uploaded and how far processing got.
 
-The text itself is stored as chunks in Qdrant, linked by ``document_id``.
+The text itself is stored in document_sections and, as small chunks, in Qdrant.
 """
 
 from datetime import datetime
@@ -8,7 +8,7 @@ from enum import StrEnum
 from typing import Any
 from uuid import UUID, uuid4
 
-from sqlalchemy import JSON, DateTime, String, Text, func
+from sqlalchemy import JSON, DateTime, String, Text, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base
@@ -23,13 +23,16 @@ class DocumentStatus(StrEnum):
 
 class Document(Base):
     __tablename__ = "documents"
+    # The database itself prevents duplicates, even for simultaneous uploads. Two tenants may
+    # own the same file.
+    __table_args__ = (UniqueConstraint("tenant_id", "sha256", name="uq_documents_tenant_sha256"),)
 
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    tenant_id: Mapped[str] = mapped_column(String(64))
     file_name: Mapped[str] = mapped_column(String(255))
     file_type: Mapped[str] = mapped_column(String(20))
     size_bytes: Mapped[int]
-    # Unique, so the database itself prevents duplicates, even for simultaneous uploads.
-    sha256: Mapped[str] = mapped_column(String(64), unique=True)
+    sha256: Mapped[str] = mapped_column(String(64))
     status: Mapped[str] = mapped_column(String(20), default=DocumentStatus.PENDING)
     error_message: Mapped[str | None] = mapped_column(Text)
     chunk_count: Mapped[int] = mapped_column(default=0)

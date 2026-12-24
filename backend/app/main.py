@@ -14,7 +14,7 @@ from app.core.exceptions import register_exception_handlers
 from app.core.logging import configure_logging
 from app.core.middleware import REQUEST_ID_HEADER, RequestContextMiddleware
 from app.core.resources import Resources, create_resources
-from app.services.document_service import DocumentService
+from app.services.document_service import fail_interrupted_documents
 
 logger = logging.getLogger(__name__)
 
@@ -28,7 +28,7 @@ def create_app(settings: Settings | None = None, resources: Resources | None = N
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         """Code before ``yield`` runs at startup, code after it at shutdown."""
         app.state.resources = resources or create_resources(resolved)
-        await _fail_interrupted_documents(app.state.resources, resolved)
+        await _clean_up_after_restart(app.state.resources)
         yield
         await app.state.resources.close()
 
@@ -50,16 +50,11 @@ def create_app(settings: Settings | None = None, resources: Resources | None = N
     return app
 
 
-async def _fail_interrupted_documents(resources: Resources, settings: Settings) -> None:
+async def _clean_up_after_restart(resources: Resources) -> None:
     """A database problem is only logged, so the health check stays reachable."""
     try:
         async with resources.session_factory() as session:
-            service = DocumentService(
-                session,
-                vector_store=resources.vector_store,
-                max_upload_bytes=settings.max_upload_bytes,
-            )
-            await service.fail_interrupted()
+            await fail_interrupted_documents(session)
     except (SQLAlchemyError, OSError) as error:
         logger.warning(
             "The database is not ready. Is it running, and did you run 'alembic upgrade head'?",

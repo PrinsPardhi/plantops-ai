@@ -13,34 +13,101 @@ from sqlalchemy.ext.asyncio import (
 from app.ai.factory import create_chat_provider, create_embedding_provider
 from app.ai.interfaces import ChatProvider, EmbeddingProvider
 from app.config.settings import Settings
-from app.retrieval.vector_store import VectorStore
+from app.ingestion.contextualization import (
+    Contextualizer,
+    ModelContextualizer,
+    TemplateContextualizer,
+)
+from app.ingestion.pipeline import IngestionPipeline
+from app.retrieval.dense import DenseRetriever
+from app.retrieval.parent_context import ParentContextLoader
+from app.retrieval.pipeline import RetrievalPipeline
+from app.retrieval.query_planning import QueryPlanner
+from app.retrieval.reranker import CrossEncoderReranker
+from app.retrieval.search_index import SearchIndex
+from app.retrieval.sparse import SparseRetriever
+from app.retrieval.types import Reranker
 
 
 @dataclass(frozen=True)
 class Resources:
     engine: AsyncEngine
     session_factory: async_sessionmaker[AsyncSession]
-    vector_store: VectorStore
+    qdrant: AsyncQdrantClient
     chat: ChatProvider
-    embeddings: EmbeddingProvider
+    search_index: SearchIndex
+    ingestion: IngestionPipeline
+    retrieval: RetrievalPipeline
 
     async def close(self) -> None:
-        await self.vector_store.close()
+        await self.qdrant.close()
         await self.engine.dispose()
 
 
-def create_resources(settings: Settings) -> Resources:
-    """Nothing connects here yet: database and Qdrant connections open on first use."""
+def create_resources(
+    settings: Settings,
+    *,
+    chat: ChatProvider | None = None,
+    embeddings: EmbeddingProvider | None = None,
+    reranker: Reranker | None = None,
+) -> Resources:
+    """Connect all modules. Tests pass fake AI models, everything else comes from the settings.
+
+    Nothing connects or loads here yet: connections and models open on first use.
+    """
+    chat = chat or create_chat_provider(settings)
+    options = settings.retrieval
+
     engine = create_async_engine(settings.sqlalchemy_url, pool_pre_ping=True)
+    # Keeps loaded values readable after a commit, without a hidden extra query.
+    session_factory = async_sessionmaker(engine, expire_on_commit=False)
+    qdrant = AsyncQdrantClient(settings.qdrant_url, timeout=10, check_compatibility=False)
+
+    dense = DenseRetriever(
+        qdrant,
+        embeddings or create_embedding_provider(settings),
+        collection_prefix=settings.qdrant_collection,
+        embedding_model=settings.embedding_model,
+        score_threshold=options.dense_score_threshold,
+    )
+    sparse = SparseRetriever(
+        qdrant,
+        collection_prefix=settings.qdrant_collection,
+        k1=options.bm25_k1,
+        b=options.bm25_b,
+        average_length=options.bm25_average_length,
+    )
+    search_index = SearchIndex(dense=dense, sparse=sparse)
+
     return Resources(
         engine=engine,
-        # Keeps loaded values readable after a commit, without a hidden extra query.
-        session_factory=async_sessionmaker(engine, expire_on_commit=False),
-        vector_store=VectorStore(
-            AsyncQdrantClient(settings.qdrant_url, timeout=10, check_compatibility=False),
-            collection=settings.qdrant_collection,
-            embedding_model=settings.deepinfra_embedding_model or "unconfigured",
+        session_factory=session_factory,
+        qdrant=qdrant,
+        chat=chat,
+        search_index=search_index,
+        ingestion=IngestionPipeline(
+            session_factory=session_factory,
+            search_index=search_index,
+            contextualizer=_create_contextualizer(settings, chat),
+            parent_size=options.parent_context_size,
+            chunk_size=settings.chunk_size,
+            chunk_overlap=settings.chunk_overlap,
         ),
-        chat=create_chat_provider(settings),
-        embeddings=create_embedding_provider(settings),
+        retrieval=RetrievalPipeline(
+            dense=dense,
+            sparse=sparse,
+            planner=QueryPlanner(chat),
+            reranker=reranker
+            or CrossEncoderReranker(
+                options.reranker_model, cache_folder=settings.model_cache_folder
+            ),
+            parent_context=ParentContextLoader(session_factory),
+            settings=options,
+        ),
     )
+
+
+def _create_contextualizer(settings: Settings, chat: ChatProvider) -> Contextualizer:
+    if settings.chunk_context == "model":
+        return ModelContextualizer(chat)
+    return TemplateContextualizer()

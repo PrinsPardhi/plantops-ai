@@ -8,7 +8,7 @@ import re
 from dataclasses import dataclass
 
 from app.rag.prompt import INSUFFICIENT_EVIDENCE
-from app.retrieval.vector_store import RetrievedChunk
+from app.retrieval.types import RetrievedChunk
 
 # Matches [1], [1, 2] and the 【1】 style that some models use.
 CITATION = re.compile(r"(\s*)[\[【](\d+(?:\s*,\s*\d+)*)[\]】]")

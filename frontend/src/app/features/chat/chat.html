@@ -38,6 +38,13 @@
         <option [value]="document.id">{{ document.file_name }}</option>
       }
     </select>
+    <label for="strategy">Search method</label>
+    <select id="strategy" (change)="strategy.set($any($event.target).value || null)">
+      <option value="">Default</option>
+      @for (option of strategies; track option.value) {
+        <option [value]="option.value">{{ option.label }}</option>
+      }
+    </select>
     @if (chat.isAnswering()) {
       <button type="button" class="secondary" (click)="chat.stop()">Stop</button>
     } @else {

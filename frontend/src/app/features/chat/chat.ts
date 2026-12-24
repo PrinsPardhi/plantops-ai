@@ -7,7 +7,16 @@ import { DocumentService } from '../../core/documents/document.service';
 import { EmptyState } from '../../shared/ui/empty-state/empty-state';
 import { PageHeader } from '../../shared/ui/page-header/page-header';
 import { ChatExchange } from './chat-exchange/chat-exchange';
+import { RetrievalStrategy } from './chat.model';
 import { ChatService } from './chat.service';
+
+const STRATEGIES: readonly { readonly value: RetrievalStrategy; readonly label: string }[] = [
+  { value: 'dense', label: 'Meaning (dense)' },
+  { value: 'sparse', label: 'Exact words (sparse)' },
+  { value: 'hybrid', label: 'Hybrid' },
+  { value: 'hybrid_rerank', label: 'Hybrid + reranking' },
+  { value: 'advanced', label: 'Full advanced' },
+];
 
 @Component({
   selector: 'app-chat',
@@ -37,6 +46,8 @@ export class Chat {
   protected readonly question = signal('');
   /** An empty string means all documents. */
   protected readonly documentId = signal('');
+  protected readonly strategies = STRATEGIES;
+  protected readonly strategy = signal<RetrievalStrategy | null>(null);
   protected readonly canSend = computed(
     () => this.question().trim() !== '' && !this.chat.isAnswering(),
   );
@@ -51,6 +62,7 @@ export class Chat {
     this.chat.ask({
       question: this.question().trim(),
       document_ids: documentId ? [documentId] : [],
+      strategy: this.strategy(),
     });
     this.question.set('');
   }

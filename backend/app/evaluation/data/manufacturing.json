@@ -1,0 +1,166 @@
+{
+  "documents": [
+    {
+      "id": "el3-maintenance",
+      "file_name": "EL-3 maintenance report.txt",
+      "text": "Maintenance report MR-2026-0412. Machine: EL-3, Hall 1. Date: 12 April 2026.\n\nFindings: Coolant was dripping below the machine. The shaft seal of coolant pump P-302 was worn and leaked about 2 litres per day. Coolant flow was still 27 litres per minute, so the machine did not get too hot.\n\nWork carried out: Replaced the shaft seal of P-302, topped up the coolant and cleaned the floor. No leak was visible after a test run of 3 hours."
+    },
+    {
+      "id": "el4-maintenance",
+      "file_name": "EL-4 maintenance report.txt",
+      "text": "Maintenance report MR-2026-0518. Machine: EL-4, Hall 1. Date: 18 May 2026.\n\nFindings: Operators reported a loud whining sound from the hydraulic unit. The suction strainer of hydraulic pump HP-41 was blocked, which caused cavitation in the pump. Pressure varied between 120 and 160 bar.\n\nWork carried out: Cleaned the strainer, bled the hydraulic circuit and checked the pump. Pressure is stable at 150 bar and the sound is gone."
+    },
+    {
+      "id": "el5-maintenance",
+      "file_name": "EL-5 maintenance report.txt",
+      "text": "Maintenance report MR-2026-0603. Machine: EL-5, Hall 1. Date: 3 June 2026.\n\nFindings: Heater band H-53 in barrel zone 3 had failed. Zone 3 only reached 185 degrees Celsius instead of 230. The melt was too thick and moulds were not filled completely, which produced short shots.\n\nWork carried out: Replaced heater band H-53 and its thermocouple. All barrel zones reach their set temperature within 25 minutes."
+    },
+    {
+      "id": "el8-maintenance",
+      "file_name": "EL-8 maintenance report.txt",
+      "text": "Maintenance report MR-2026-0814. Machine: EL-8, Hall 2. Date: 14 August 2026.\n\nFindings: The coolant filter F-80 was clogged with metal particles and scale. Coolant flow was 11 litres per minute instead of at least 25. The impeller of coolant pump P-802 was worn. The filter had been used for 2,900 hours although it must be replaced every 1,500 hours.\n\nWork carried out: Replaced filter F-80 and the impeller of P-802, then flushed the cooling circuit."
+    },
+    {
+      "id": "el9-maintenance",
+      "file_name": "EL-9 maintenance report.txt",
+      "text": "Maintenance report MR-2026-0821. Machine: EL-9, Hall 2. Date: 21 August 2026.\n\nReason: planned service after 6,000 operating hours.\n\nFindings: The drive belt of the ejector shows cracks. A bearing of the clamping unit was dry and squeaked. All other values are normal.\n\nWork carried out: Replaced the ejector drive belt and lubricated the clamping unit bearings. The next planned service is due in February 2027."
+    },
+    {
+      "id": "el11-maintenance",
+      "file_name": "EL-11 maintenance report.txt",
+      "text": "Maintenance report MR-2026-0907. Machine: EL-11, Hall 3. Date: 7 September 2026.\n\nFindings: The clamping force differed by 14 percent between the left and the right side. The bushings TB-110 of the toggle lever were worn. Parts showed flash along one edge.\n\nWork carried out: Replaced four bushings TB-110 and aligned the platens. The difference in clamping force is now below 2 percent."
+    },
+    {
+      "id": "el8-incident",
+      "file_name": "Incident INC-2026-0127.txt",
+      "text": "Incident report INC-2026-0127. Machine: EL-8, Hall 2. Date: 12 August 2026, 14:20.\n\nSummary: The hydraulic oil overheated to 78 degrees Celsius. The operator noticed a warning at 13:35 but continued production. The automatic stop did not react, because it had been disabled during a software update in July. The operator pressed the emergency stop.\n\nConsequences: 46 hours out of service, 310 scrapped parts, one late order. Nobody was injured."
+    },
+    {
+      "id": "el9-incident",
+      "file_name": "Incident INC-2026-0093.txt",
+      "text": "Incident report INC-2026-0093. Machine: EL-9, Hall 2. Date: 2 July 2026, 11:05.\n\nSummary: The machine stopped with a high temperature alarm at 65 degrees Celsius. The heat exchanger was covered with dust and its coolant supply valve was only half open after cleaning work, so the coolant flow was too low.\n\nConsequences: 5 hours out of service. The heat exchanger was cleaned and the valve was opened and marked. Nobody was injured."
+    },
+    {
+      "id": "forklift-incident",
+      "file_name": "Incident INC-2026-0071.txt",
+      "text": "Incident report INC-2026-0071. Location: Hall 1, gate 3. Date: 27 May 2026, 06:40.\n\nSummary: A forklift hit a storage rack while reversing. The driver could not see the rack because the load blocked the view and one ceiling lamp was broken.\n\nConsequences: The rack was bent and had to be emptied. Nobody was injured. The lamp was repaired and a convex mirror was installed at gate 3."
+    },
+    {
+      "id": "oil-spill-incident",
+      "file_name": "Incident INC-2026-0064.txt",
+      "text": "Incident report INC-2026-0064. Machine: EL-4, Hall 1. Date: 11 May 2026, 22:15.\n\nSummary: A hydraulic hose burst and about 18 litres of oil ran onto the floor. The hose was nine years old, although hoses must be replaced after six years.\n\nConsequences: The area was closed for 4 hours. Binding agent was used and the waste was collected by a specialist company. One employee slipped but was not hurt."
+    },
+    {
+      "id": "conveyor-incident",
+      "file_name": "Incident INC-2026-0102.txt",
+      "text": "Incident report INC-2026-0102. Equipment: conveyor belt CB-2, Hall 2. Date: 16 July 2026, 09:50.\n\nSummary: An employee tried to remove a jammed part while the belt was running and bruised two fingers. The side guard had been taken off the day before and was not put back.\n\nConsequences: First aid, no lost working days. The guard was mounted again and now has a safety switch that stops the belt."
+    },
+    {
+      "id": "sop-cooling",
+      "file_name": "SOP-COOL-004 cooling system.txt",
+      "text": "Procedure SOP-COOL-004, version 3: cooling systems of the injection moulding machines.\n\nLimits: coolant flow at least 25 litres per minute. Oil temperature 45 to 55 degrees Celsius in normal operation, warning at 60, alarm and automatic stop at 65.\n\nIntervals: check the coolant level every week, measure the flow every month, replace the coolant filter every 1,500 operating hours, and replace the coolant every 12 months.\n\nAfter an alarm: do not reset it. Check the level, the filter and then the pump."
+    },
+    {
+      "id": "sop-lockout",
+      "file_name": "SOP-LOTO-001 lockout.txt",
+      "text": "Procedure SOP-LOTO-001, version 5: lockout and tagout before any repair.\n\nSteps: Inform the shift supervisor. Switch the machine off at the main switch. Attach your personal padlock and a tag with your name. Release stored energy such as hydraulic pressure and compressed air. Try to start the machine to prove that it is safe.\n\nOnly the person who attached a padlock may remove it."
+    },
+    {
+      "id": "sop-mould-change",
+      "file_name": "SOP-MOLD-007 mould change.txt",
+      "text": "Procedure SOP-MOLD-007, version 2: changing the mould of an injection moulding machine.\n\nPreparation: Heat the new mould to 60 degrees Celsius and check that the crane is approved for its weight.\n\nSteps: Close and secure the old mould, disconnect the water lines, attach the crane and loosen the clamps. Insert the new mould, tighten the clamps with 180 newton metres and connect the water lines. Two people are required. The target time is 45 minutes."
+    },
+    {
+      "id": "sop-inspection",
+      "file_name": "SOP-QC-012 dimensional inspection.txt",
+      "text": "Procedure SOP-QC-012, version 4: dimensional inspection of moulded parts.\n\nTake five parts every two hours and let them cool for 30 minutes. Measure length, width and wall thickness with the calibrated caliper. The tolerance is plus or minus 0.15 millimetres unless the drawing says otherwise.\n\nIf one part is outside the tolerance, block the whole batch since the last good sample and inform the quality manager."
+    },
+    {
+      "id": "sop-hydraulic-oil",
+      "file_name": "SOP-HYD-003 hydraulic oil.txt",
+      "text": "Procedure SOP-HYD-003, version 1: hydraulic oil and hoses.\n\nTake an oil sample every 1,000 operating hours. Change the oil after 8,000 operating hours or when the laboratory reports more than 0.1 percent water. Use only oil of type HLP 46.\n\nReplace hydraulic hoses six years after their production date, even if they look undamaged. The date is printed on the hose."
+    },
+    {
+      "id": "alarm-codes",
+      "file_name": "Alarm code list.txt",
+      "text": "Alarm codes of the injection moulding machines EL-1 to EL-12.\n\nE-117: safety gate open. Close the gate and confirm.\nE-204: hydraulic oil temperature above 65 degrees Celsius. Follow SOP-COOL-004.\nE-311: hydraulic pressure below 130 bar. Check the oil level and the suction strainer.\nE-318: barrel zone does not reach its temperature. Check the heater band.\nE-402: ejector position not reached. Check the drive belt."
+    },
+    {
+      "id": "quality-report",
+      "file_name": "Quality report Q3 2026.txt",
+      "text": "Quality report for the third quarter of 2026.\n\nThe scrap rate rose from 0.8 to 1.4 percent. The most common defects were flash with 41 percent, sink marks with 27 percent and short shots with 19 percent. Most flash came from Hall 3.\n\nThere were three customer complaints, all about article 77-120. The parts had the wrong shade of grey because two colour batches had been mixed. The goal for the fourth quarter is a scrap rate below 1 percent."
+    },
+    {
+      "id": "material-pa66",
+      "file_name": "Material sheet PA66-GF30.txt",
+      "text": "Material sheet PA66-GF30: polyamide with 30 percent glass fibre.\n\nDrying: 4 hours at 80 degrees Celsius, residual moisture below 0.2 percent. Moist granulate causes silver streaks on the surface and brittle parts.\n\nProcessing: melt temperature 280 to 300 degrees Celsius, mould temperature 80 to 100 degrees Celsius. The glass fibres wear out screws faster, so measure the screw every 6 months."
+    },
+    {
+      "id": "material-abs",
+      "file_name": "Material sheet ABS-210.txt",
+      "text": "Material sheet ABS-210: impact resistant plastic for housings.\n\nDrying: 3 hours at 85 degrees Celsius, residual moisture below 0.1 percent.\n\nProcessing: melt temperature 220 to 250 degrees Celsius, mould temperature 50 to 70 degrees Celsius. Do not leave the melt in the barrel for more than 8 minutes, because it becomes yellow and smells. Store bags closed and away from sunlight."
+    },
+    {
+      "id": "compressor-maintenance",
+      "file_name": "Compressor C-2 maintenance report.txt",
+      "text": "Maintenance report MR-2026-0710. Equipment: compressor C-2, technical room. Date: 10 July 2026.\n\nFindings: The compressor ran 22 hours per day although 14 hours are normal. An ultrasonic test found nine leaks in the compressed air network of Hall 2. The intake filter was dusty.\n\nWork carried out: Sealed seven leaks and replaced the intake filter. Two leaks at the ceiling need a lifting platform and remain open. Running time is now 16 hours per day."
+    },
+    {
+      "id": "conveyor-manual",
+      "file_name": "Conveyor CB-2 manual.txt",
+      "text": "Operating manual for conveyor belt CB-2.\n\nThe maximum load is 35 kilograms per metre and the speed is 0.1 to 0.5 metres per second. Check the belt tension every month: it should give way by 10 to 15 millimetres when pressed in the middle. If the belt moves to one side, turn the adjusting screw of the tail roller by a quarter turn and wait two minutes.\n\nNever reach into the running belt. Stop it before removing jammed parts."
+    },
+    {
+      "id": "energy-report",
+      "file_name": "Energy report 2026.txt",
+      "text": "Energy report for the first half of 2026.\n\nElectricity consumption was 1.92 gigawatt hours, 6 percent more than last year. The injection moulding machines used 58 percent, compressed air 17 percent, cooling 13 percent, and lighting and offices the rest.\n\nRecommended measures: repair leaks in the compressed air network, switch off barrel heaters at weekends, and replace the lamps in Hall 1 with LED."
+    },
+    {
+      "id": "training-plan",
+      "file_name": "Training plan 2026.txt",
+      "text": "Training plan for the second half of 2026.\n\nAll operators in Hall 2 attend the course on responding to temperature warnings by 30 September. Forklift licences of six drivers expire in November and must be renewed. New employees learn lockout and tagout in their first week. Two technicians attend a course on robot programming in October.\n\nThe shift supervisors keep the attendance lists."
+    },
+    {
+      "id": "spare-parts",
+      "file_name": "Spare parts list.txt",
+      "text": "Spare parts in the central store.\n\nF-80 coolant filter: 2 in stock, minimum 4, delivery time 6 days.\nP-802 coolant pump impeller: 1 in stock, minimum 1, delivery time 15 days.\nH-53 heater band: 5 in stock, minimum 2, delivery time 4 days.\nTB-110 toggle lever bushing: 0 in stock, minimum 4, delivery time 21 days.\nHLP 46 hydraulic oil: 600 litres in stock, minimum 400 litres."
+    },
+    {
+      "id": "shift-handover",
+      "file_name": "Shift handover 2026-09-08.txt",
+      "text": "Shift handover of 8 September 2026, late shift to night shift.\n\nEL-3 and EL-5 run without problems. EL-11 is running again after the repair, please check the edges of the parts every hour. EL-6 waits for a mould change, the crane is booked for 23:00. A pallet of ABS-210 was delivered with two open bags. They were blocked and labelled.\n\nThe coffee machine in the break room is broken."
+    }
+  ],
+  "questions": [
+    {"type": "code", "question": "What does alarm E-311 mean?", "relevant": ["alarm-codes"]},
+    {"type": "code", "question": "What work was done on pump P-302?", "relevant": ["el3-maintenance"]},
+    {"type": "code", "question": "What happened in incident INC-2026-0071?", "relevant": ["forklift-incident"]},
+    {"type": "code", "question": "What was the result of report MR-2026-0518?", "relevant": ["el4-maintenance"]},
+    {"type": "code", "question": "How long does ABS-210 have to be dried?", "relevant": ["material-abs"]},
+    {"type": "code", "question": "Which steps does SOP-LOTO-001 require?", "relevant": ["sop-lockout"]},
+    {"type": "code", "question": "How do I set the belt tension of CB-2?", "relevant": ["conveyor-manual"]},
+    {"type": "code", "question": "Which customer complaints were there about article 77-120?", "relevant": ["quality-report"]},
+    {"type": "code", "question": "What was wrong with EL-11?", "relevant": ["el11-maintenance"]},
+    {"type": "code", "question": "What is the tolerance in SOP-QC-012?", "relevant": ["sop-inspection"]},
+    {"type": "wording", "question": "Who is allowed to take off a lock that a colleague put on the machine?", "relevant": ["sop-lockout"]},
+    {"type": "wording", "question": "Why was a hydraulic unit making a strange noise?", "relevant": ["el4-maintenance"]},
+    {"type": "wording", "question": "How many workers are needed to swap the tool of a press?", "relevant": ["sop-mould-change"]},
+    {"type": "wording", "question": "How much power did the factory use compared with the year before?", "relevant": ["energy-report"]},
+    {"type": "wording", "question": "What do I do when the measured size of a sample is wrong?", "relevant": ["sop-inspection"]},
+    {"type": "wording", "question": "Why do plastic components have shiny lines and break easily?", "relevant": ["material-pa66"]},
+    {"type": "wording", "question": "Who has to refresh their driving permit this year?", "relevant": ["training-plan"]},
+    {"type": "wording", "question": "Which accident happened because of poor visibility?", "relevant": ["forklift-incident"]},
+    {"type": "wording", "question": "Did somebody hurt their hand?", "relevant": ["conveyor-incident"]},
+    {"type": "wording", "question": "Why were products not completely filled with material?", "relevant": ["el5-maintenance"]},
+    {"type": "multiple", "question": "Compare the overheating incidents of EL-8 and EL-9 and identify the common cause.", "relevant": ["el8-incident", "el9-incident", "el8-maintenance"]},
+    {"type": "multiple", "question": "What damage did EL-8 have and are the spare parts in stock?", "relevant": ["el8-maintenance", "spare-parts"]},
+    {"type": "multiple", "question": "How old may hydraulic hoses become, and was this rule ever broken?", "relevant": ["sop-hydraulic-oil", "oil-spill-incident"]},
+    {"type": "multiple", "question": "Where does compressed air get lost and how much energy does it use?", "relevant": ["compressor-maintenance", "energy-report"]},
+    {"type": "multiple", "question": "What causes flash on parts and how common is this defect?", "relevant": ["el11-maintenance", "quality-report"]},
+    {"type": "multiple", "question": "What are the rules for jammed parts on the conveyor, and what happened when they were ignored?", "relevant": ["conveyor-manual", "conveyor-incident"]},
+    {"type": "multiple", "question": "Compare the drying conditions of PA66-GF30 and ABS-210.", "relevant": ["material-pa66", "material-abs"]},
+    {"type": "multiple", "question": "What must be done when the oil temperature is too high, and which alarm code is shown?", "relevant": ["sop-cooling", "alarm-codes"]},
+    {"type": "multiple", "question": "Which equipment had problems with its coolant pump?", "relevant": ["el3-maintenance", "el8-maintenance"]},
+    {"type": "multiple", "question": "Are toggle lever bushings available, and which machine needed them?", "relevant": ["spare-parts", "el11-maintenance"]}
+  ]
+}

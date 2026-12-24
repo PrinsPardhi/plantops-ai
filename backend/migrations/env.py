@@ -8,8 +8,8 @@ from sqlalchemy.ext.asyncio import create_async_engine
 
 from app.config.settings import get_settings
 
-# Importing the model registers its table on Base. Import every new model here.
-from app.models import document  # noqa: F401
+# Importing a model registers its table on Base. Import every new model here.
+from app.models import document, document_section  # noqa: F401
 from app.models.base import Base
 
 

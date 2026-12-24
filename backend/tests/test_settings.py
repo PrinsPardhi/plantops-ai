@@ -28,6 +28,20 @@ def test_environment_variables_override_defaults(monkeypatch: pytest.MonkeyPatch
     assert settings.cors_origins == ["https://plantops.example"]
 
 
+def test_nested_retrieval_settings_come_from_the_environment(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("PLANTOPS_RETRIEVAL__RRF_K", "10")
+    monkeypatch.setenv("PLANTOPS_RETRIEVAL__STRATEGY", "dense")
+    monkeypatch.setenv("PLANTOPS_RETRIEVAL__RERANKER_MIN_SCORE", "")
+
+    retrieval = Settings(_env_file=None).retrieval
+
+    assert (retrieval.rrf_k, retrieval.strategy) == (10, "dense")
+    assert retrieval.reranker_min_score is None
+    assert retrieval.final_top_k == 5
+
+
 def test_invalid_environment_is_rejected(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("PLANTOPS_ENVIRONMENT", "staging-typo")
 

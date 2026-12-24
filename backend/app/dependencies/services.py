@@ -12,7 +12,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.resources import Resources
 from app.dependencies.settings import SettingsDep
 from app.ingestion.pipeline import IngestionPipeline
-from app.retrieval.retriever import Retriever
 from app.services.document_service import DocumentService
 from app.services.rag_service import RagService
 
@@ -33,34 +32,38 @@ async def get_session(resources: ResourcesDep) -> AsyncIterator[AsyncSession]:
 SessionDep = Annotated[AsyncSession, Depends(get_session)]
 
 
+def get_tenant_id(settings: SettingsDep) -> str:
+    """The only place that decides whose documents a request may see.
+
+    Once sign-in exists, this must return the tenant of the signed-in user. It must never
+    come from an unchecked header or parameter, because anyone could change that.
+    """
+    return settings.default_tenant_id
+
+
+TenantIdDep = Annotated[str, Depends(get_tenant_id)]
+
+
 def get_document_service(
-    session: SessionDep, resources: ResourcesDep, settings: SettingsDep
+    session: SessionDep,
+    resources: ResourcesDep,
+    tenant_id: TenantIdDep,
+    settings: SettingsDep,
 ) -> DocumentService:
     return DocumentService(
         session,
-        vector_store=resources.vector_store,
+        tenant_id=tenant_id,
+        search_index=resources.search_index,
         max_upload_bytes=settings.max_upload_bytes,
     )
 
 
-def get_ingestion_pipeline(resources: ResourcesDep, settings: SettingsDep) -> IngestionPipeline:
-    return IngestionPipeline(
-        session_factory=resources.session_factory,
-        embeddings=resources.embeddings,
-        vector_store=resources.vector_store,
-        chunk_size=settings.chunk_size,
-        chunk_overlap=settings.chunk_overlap,
-    )
+def get_ingestion_pipeline(resources: ResourcesDep) -> IngestionPipeline:
+    return resources.ingestion
 
 
-def get_rag_service(resources: ResourcesDep, settings: SettingsDep) -> RagService:
-    retriever = Retriever(
-        embeddings=resources.embeddings,
-        vector_store=resources.vector_store,
-        default_top_k=settings.retrieval_top_k,
-        score_threshold=settings.retrieval_score_threshold,
-    )
-    return RagService(retriever=retriever, chat=resources.chat)
+def get_rag_service(resources: ResourcesDep, tenant_id: TenantIdDep) -> RagService:
+    return RagService(retrieval=resources.retrieval, chat=resources.chat, tenant_id=tenant_id)
 
 
 DocumentServiceDep = Annotated[DocumentService, Depends(get_document_service)]

@@ -18,3 +18,6 @@ __pycache__/
 Thumbs.db
 
 # Node and Angular output is covered by frontend/.gitignore
+
+# Downloaded AI models
+.models/

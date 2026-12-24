@@ -17,6 +17,7 @@ langchain-openai==1.8.11          # Client for OpenAI-compatible APIs such as De
 langchain-text-splitters==1.2.0   # Chunking
 openai==3.76.1                    # Error types raised by langchain-openai
 qdrant-client==1.21.0             # Vector database client
+fastembed==0.10.0                 # Runs the reranker and local embeddings without PyTorch
 
 # Document loading
 pypdf==7.4.2                      # PDF

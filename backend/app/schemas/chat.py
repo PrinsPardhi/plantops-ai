@@ -1,23 +1,17 @@
 """Chat requests, responses and streaming events."""
 
-from typing import Annotated, Literal
+from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, Field, StringConstraints
+from pydantic import BaseModel
 
-from app.ingestion.validation import DocumentType
+from app.retrieval.types import ScoreType
 from app.schemas.error import ErrorDetail
+from app.schemas.search import SearchRequest
 
 
-class ChatRequest(BaseModel):
+class ChatRequest(SearchRequest):
     """Each question stands on its own: earlier questions are not remembered yet."""
-
-    question: Annotated[
-        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)
-    ]
-    document_ids: list[UUID] = Field([], max_length=100, description="Empty: all documents")
-    file_types: list[DocumentType] = Field([], description="Empty: all file types")
-    top_k: int | None = Field(None, ge=1, le=20, description="Empty: the configured default")
 
 
 class CitationResponse(BaseModel):
@@ -29,6 +23,8 @@ class CitationResponse(BaseModel):
     location: str | None
     chunk_index: int
     score: float
+    # The scale depends on the type: only scores of the same type can be compared.
+    score_type: ScoreType
     excerpt: str
 
 
