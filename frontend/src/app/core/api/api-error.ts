@@ -1,12 +1,10 @@
 import { HttpErrorResponse } from '@angular/common/http';
 
-/** Mirrors ErrorResponse in backend/app/schemas/error.py. */
-interface ErrorResponseBody {
-  readonly error: {
-    readonly code: string;
-    readonly message: string;
-    readonly request_id: string | null;
-  };
+/** Mirrors ErrorDetail in backend/app/schemas/error.py. */
+export interface ErrorDetail {
+  readonly code: string;
+  readonly message: string;
+  readonly request_id: string | null;
 }
 
 /** The only error type that features need to handle. */
@@ -23,9 +21,9 @@ export class ApiError extends Error {
 }
 
 export function toApiError(response: HttpErrorResponse): ApiError {
-  if (isErrorResponseBody(response.error)) {
-    const { message, code, request_id } = response.error.error;
-    return new ApiError(message, code, response.status, request_id);
+  const detail = readErrorDetail(response.error);
+  if (detail) {
+    return new ApiError(detail.message, detail.code, response.status, detail.request_id);
   }
   // Status 0 means that no response arrived: server down, network failure or blocked by CORS.
   if (response.status === 0) {
@@ -34,10 +32,22 @@ export function toApiError(response: HttpErrorResponse): ApiError {
   return new ApiError('The API returned an unexpected response.', 'unknown_error', response.status);
 }
 
-function isErrorResponseBody(body: unknown): body is ErrorResponseBody {
-  if (typeof body !== 'object' || body === null || !('error' in body)) {
-    return false;
+function readErrorDetail(body: unknown): ErrorDetail | null {
+  const value = typeof body === 'string' ? parseJson(body) : body;
+  if (typeof value !== 'object' || value === null || !('error' in value)) {
+    return null;
   }
-  const { error } = body;
-  return typeof error === 'object' && error !== null && 'code' in error && 'message' in error;
+  const { error } = value;
+  const isDetail =
+    typeof error === 'object' && error !== null && 'code' in error && 'message' in error;
+  return isDetail ? (error as ErrorDetail) : null;
+}
+
+/** Streaming requests ask for text, so their error bodies arrive as unparsed JSON. */
+function parseJson(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
 }

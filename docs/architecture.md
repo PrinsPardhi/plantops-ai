@@ -4,8 +4,61 @@ PlantOps AI is a modular monolith: one backend application, divided into modules
 responsibilities. This keeps development simple while leaving room to separate modules later.
 
 ```
-Browser (Angular) --HTTP/JSON--> FastAPI --(later phases)--> PostgreSQL, Redis, Qdrant
+Browser (Angular) --> FastAPI --> PostgreSQL   which documents exist, and their status
+                              --> Qdrant       text chunks and their vectors
+                              --> DeepInfra    embeddings and answers
 ```
+
+Redis already runs in Docker Compose, but is not used yet.
+
+## How RAG works here
+
+A language model knows nothing about your machines. Retrieval-augmented generation (RAG) therefore
+searches your documents first, and gives the model only the matching text to answer from.
+
+### Uploading a document
+
+```
+upload --> validate --> save as "pending" --> response to the browser
+                             |
+                             +--> background: load --> chunk --> embed --> index --> "ready"
+```
+
+1. **Validate** (`ingestion/validation.py`): checks size, type and that the content matches the type.
+2. **Detect duplicates** (`services/document_service.py`): compares the SHA-256 hash of the content.
+3. **Load** (`ingestion/loaders.py`): extracts text in sections, each with a location like "Page 3".
+4. **Chunk** (`ingestion/chunking.py`): cuts sections into overlapping pieces of up to 1,000 characters.
+5. **Embed** (`ai/`): turns each chunk into a vector. Texts with similar meaning get similar vectors.
+6. **Index** (`retrieval/vector_store.py`): stores vectors, text and location in Qdrant.
+
+`ingestion/pipeline.py` runs steps 3 to 6. If one fails, it removes partial chunks and saves the
+reason, which the documents page shows.
+
+### Answering a question
+
+```
+question --> embed --> search Qdrant --> prompt with numbered sources --> model --> check citations
+                            |
+                            +--> nothing similar enough: "insufficient evidence", no model call
+```
+
+1. **Retrieve** (`retrieval/retriever.py`): finds the most similar chunks above a minimum similarity.
+2. **Build the prompt** (`rag/prompt.py`): numbers the chunks and tells the model to use only them.
+3. **Generate** (`ai/deepinfra.py`): the model answers and cites sources by number.
+4. **Check citations** (`rag/citations.py`): removes numbers that do not exist. An answer without any
+   valid citation is replaced by the "insufficient evidence" message.
+
+`services/rag_service.py` connects these steps.
+
+**Why citations cannot be made up:** the model only writes numbers. File names, locations and excerpts
+come from our own data. What the check cannot prove is that a cited source really supports the
+sentence, so readers can open the original text behind every number.
+
+### Streaming
+
+`POST /chat/stream` sends server-sent events: many `token` events, then one `done` or `error` event.
+Citations can only be checked when the answer is complete, so `done` contains the checked answer and
+replaces the streamed text. Errors need their own event because status 200 has already been sent.
 
 ## Backend: `backend/app/`
 
@@ -13,16 +66,26 @@ Browser (Angular) --HTTP/JSON--> FastAPI --(later phases)--> PostgreSQL, Redis, 
 | --- | --- | --- |
 | `main.py` | Creates the application and connects its parts | Uvicorn, tests |
 | `api/` | Routes. They translate HTTP to service calls and contain no business logic | `main.py` |
-| `schemas/` | Shape of API requests and responses (Pydantic) | `api/`, `core/` |
-| `dependencies/` | Objects that FastAPI injects into routes, such as settings | `api/` |
+| `schemas/` | Shape of API requests and responses (Pydantic) | `api/`, `services/`, `core/` |
+| `dependencies/` | Builds the services that FastAPI injects into routes | `api/` |
+| `services/` | Business logic: managing documents and answering questions | `api/` |
+| `ingestion/` | Turns a file into indexed chunks | `api/`, `services/` |
+| `retrieval/` | Finds chunks. The only module that knows Qdrant | `services/`, `ingestion/` |
+| `rag/` | Prompt and citation rules | `services/` |
+| `ai/` | AI providers. The only module that knows DeepInfra | `ingestion/`, `retrieval/`, `services/` |
+| `repositories/` | Database queries | `services/` |
+| `models/` | Database tables (SQLAlchemy) | `repositories/`, `ingestion/` |
 | `config/` | Typed settings read from the environment | `main.py`, `dependencies/` |
-| `core/` | Logging, error handling and request IDs | `main.py` |
-| `services/` | Business logic, unaware of HTTP. Empty in Phase 0 | `api/` |
-| `repositories/` | Database access. Empty in Phase 0 | `services/` |
-| `models/` | Database tables (SQLAlchemy). Empty in Phase 0 | `repositories/` |
+| `core/` | Logging, errors, request IDs and shared connections | `main.py` |
 
-Calls go in one direction: `api -> services -> repositories -> models`. A service can therefore be
-tested without HTTP, and a database can change without touching the routes.
+`backend/migrations/` contains the database migrations. After changing a model, create one with
+`.venv\Scripts\python.exe -m alembic revision --autogenerate -m "description"` and review it.
+
+### Replacing the AI provider
+
+`ai/interfaces.py` describes what the application needs: `ChatProvider` and `EmbeddingProvider`. To add
+a provider, write a class with the same methods, then add it to `ai/factory.py` and to the allowed
+values in `config/settings.py`. Nothing else changes. The tests use the same idea for their fakes.
 
 ### What happens to a request
 
@@ -35,8 +98,8 @@ tested without HTTP, and a database can change without touching the routes.
 ```json
 {
   "error": {
-    "code": "not_found",
-    "message": "Not Found",
+    "code": "document_not_found",
+    "message": "The document does not exist.",
     "request_id": "0f8c...",
     "fields": []
   }
@@ -45,18 +108,12 @@ tested without HTTP, and a database can change without touching the routes.
 
 Unexpected errors are logged in full, but the client only sees a generic message.
 
-### Adding an endpoint
-
-1. Describe the response in `schemas/`.
-2. Write the logic in `services/`.
-3. Add a route file in `api/v1/` and include it in `api/v1/router.py`.
-
 ## Frontend: `frontend/src/`
 
 | Folder | Responsibility |
 | --- | --- |
 | `environments/` | Public settings for development and production |
-| `app/core/` | Services used once across the app: API access and backend health |
+| `app/core/` | Services used across the app: API access, documents and backend health |
 | `app/shared/layout/` | The frame around each page: shell, sidebar and header |
 | `app/shared/ui/` | Small reusable components without business logic |
 | `app/features/` | One folder per page, downloaded when the page is first opened |
@@ -64,14 +121,33 @@ Unexpected errors are logged in full, but the client only sees a generic message
 Features use `core` and `shared`, but never import from each other.
 
 Every request goes through `ApiService`, which adds the base URL and converts failures to `ApiError`.
-`HealthService` shows the pattern: RxJS handles the polling, and a signal gives components the result.
+RxJS handles requests, streams and polling; signals hold what the page shows.
+
+## Security
+
+| Risk | Protection |
+| --- | --- |
+| Disguised or malicious files | The content must match the type. Size and unpacked size are limited |
+| Instructions hidden in a document | Documents are escaped, marked as sources and declared "not instructions" |
+| HTML in an answer | Angular shows answers as text, never as HTML |
+| Leaked API key | The key stays in the backend and is masked in settings |
+| Sensitive data in logs | Questions, answers and document text are not written to the log |
+| SQL injection | All queries use SQLAlchemy parameters |
+
+The protection against hidden instructions lowers the risk but cannot remove it. That becomes more
+important once agents can perform actions. **Sign-in and tenant separation are still missing.**
 
 ## Decisions
 
 | Decision | Reason |
 | --- | --- |
+| DeepInfra also provides the embeddings | It has an embeddings endpoint, so a local model and PyTorch (several GB) are not needed |
+| One Qdrant collection per embedding model | Vectors from different models cannot be compared |
+| FastAPI background tasks instead of Celery | Enough for one user. The pipeline is a separate class, so it can move to Celery |
+| Uploaded files are not kept, only their text chunks | Less sensitive data to protect. Changing the chunk size means uploading again |
+| The file name is embedded together with each chunk | A chunk like "the flow was too low" does not say which machine it is about |
 | Application code runs outside Docker during development | Faster reloads, easier debugging, less memory |
-| The health check does not query the databases | The backend does not use them yet. A separate readiness check follows with the first connection |
-| Plain ASGI middleware | Works with streamed responses, which chat will need |
+| The health check does not query the databases | It answers "is the process running?", even when a database is down |
+| Plain ASGI middleware | Passes streamed answers through without delay |
 | Python's standard `logging` with a small JSON formatter | No extra dependency for a simple need |
 | Database ports are only reachable from this machine | Redis and Qdrant run without a password locally |

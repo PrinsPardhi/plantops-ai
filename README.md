@@ -2,8 +2,12 @@
 
 An agentic RAG and knowledge intelligence platform for manufacturing operations.
 
-**Status: Phase 0, project foundation.** The Angular app shows the live status of the FastAPI
-backend. There are no AI features yet, and the backend does not connect to the databases yet.
+**Status: Phase 1, basic RAG.** Upload manufacturing documents, ask questions and get answers that
+are based only on those documents, with citations. If the documents do not contain the answer, the
+assistant says so.
+
+> There is no sign-in yet: everyone who can reach the API can see all documents. Run it only on your
+> own machine and do not upload confidential files.
 
 ## Requirements
 
@@ -12,13 +16,14 @@ backend. There are no AI features yet, and the backend does not connect to the d
 | Python | 3.12 |
 | Node.js | 22.22.3+, 24.15+ or 26+ |
 | Docker Desktop | Compose v2 or newer |
+| DeepInfra account | An [API key](https://deepinfra.com/dash/api_keys). Usage is billed by DeepInfra |
 
 Commands are for Windows PowerShell and start in the `plantops-ai` folder.
 
 ## First-time setup
 
 ```powershell
-# 1. Configuration: afterwards, open .env and set POSTGRES_PASSWORD
+# 1. Configuration: afterwards, open .env and set DEEPINFRA_API_KEY and POSTGRES_PASSWORD
 Copy-Item .env.example .env
 
 # 2. Backend
@@ -39,13 +44,14 @@ If `backend\.venv` already exists and was created by `uv`, it has no `pip`. Use 
 Use a separate terminal for each part.
 
 ```powershell
-# Databases (optional in Phase 0). --wait returns once every health check passes.
+# Databases. --wait returns once every health check passes.
 docker compose --env-file .env -f infrastructure/docker/docker-compose.yml up -d --wait
 ```
 
 ```powershell
-# Backend
+# Backend. The first command creates or updates the database tables.
 cd backend
+.venv\Scripts\python.exe -m alembic upgrade head
 .venv\Scripts\python.exe -m uvicorn app.main:app --reload
 ```
 
@@ -68,26 +74,63 @@ Stop the databases and keep their data:
 docker compose --env-file .env -f infrastructure/docker/docker-compose.yml down
 ```
 
+## Try it
+
+1. Open http://localhost:4200/documents and upload the files from `sample-data/`.
+2. Wait until every document is "Ready".
+3. Open **Chat** and ask: *Why did machine EL-8 overheat?*
+4. Click a number in the answer to read the source text.
+5. Ask something the documents do not cover, such as *What does the canteen serve on Friday?* The
+   assistant should answer that it cannot find sufficient evidence.
+
+The sample documents are fictional. `scripts/create_sample_data.py` creates them.
+
+## API
+
+| Request | Purpose |
+| --- | --- |
+| `POST /api/v1/documents/upload` | Upload a file. Processing continues in the background |
+| `GET /api/v1/documents` | List documents with their status |
+| `GET /api/v1/documents/{document_id}` | Read one document |
+| `DELETE /api/v1/documents/{document_id}` | Delete a document and its chunks |
+| `POST /api/v1/chat` | Get the answer in one piece |
+| `POST /api/v1/chat/stream` | Get the answer while it is written (server-sent events) |
+| `GET /api/v1/health` | Check that the API is running |
+
+```powershell
+Invoke-RestMethod -Method Post -Uri http://localhost:8000/api/v1/chat -ContentType application/json `
+  -Body '{"question": "Why did machine EL-8 overheat?", "file_types": ["pdf"], "top_k": 3}'
+```
+
 ## Check the code
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\check.ps1
 ```
 
-This runs formatting, linting, type checks, tests, the production build and Compose validation.
+This runs formatting, linting, type checks, tests, the production build and Compose validation. The
+tests need neither Docker nor an API key: they use SQLite, an in-memory Qdrant and a fake provider.
 
 ## Folders
 
 | Folder | Purpose |
 | --- | --- |
 | `frontend/` | Angular application |
-| `backend/` | FastAPI application and its tests |
+| `backend/` | FastAPI application, database migrations and tests |
 | `infrastructure/docker/` | Docker Compose file for PostgreSQL, Redis and Qdrant |
+| `sample-data/` | Fictional documents to try the application |
 | `docs/` | [Architecture](docs/architecture.md): every important folder and how they interact |
 | `scripts/` | Developer scripts |
 
 ## Configuration
 
-- Backend settings come from environment variables or `.env`, and start with `PLANTOPS_`.
+- `.env.example` explains every variable. Backend variables start with `PLANTOPS_`, except the ones
+  shared with Docker Compose (`POSTGRES_`) and the DeepInfra ones.
 - Frontend settings are in `frontend/src/environments/`. They are public, so never put secrets there.
 - `.env` is ignored by Git. Add new variables to `.env.example` without real values.
+
+## Known limits
+
+- Scanned PDFs are rejected, because text recognition (OCR) is not included.
+- Each question is answered on its own. Earlier questions are not remembered.
+- Processing is lost when the backend restarts. Such documents are marked as failed; upload them again.

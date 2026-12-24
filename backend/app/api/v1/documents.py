@@ -1,0 +1,50 @@
+"""Document endpoints."""
+
+from typing import Annotated
+from uuid import UUID
+
+from fastapi import APIRouter, BackgroundTasks, Query, UploadFile, status
+
+from app.dependencies.services import DocumentServiceDep, IngestionPipelineDep
+from app.dependencies.settings import SettingsDep
+from app.schemas.document import DocumentListResponse, DocumentResponse
+
+router = APIRouter(prefix="/documents", tags=["documents"])
+
+
+@router.post("/upload", status_code=status.HTTP_202_ACCEPTED)
+async def upload_document(
+    file: UploadFile,
+    service: DocumentServiceDep,
+    pipeline: IngestionPipelineDep,
+    settings: SettingsDep,
+    background_tasks: BackgroundTasks,
+) -> DocumentResponse:
+    """Accept a file and process it in the background. Poll the document for its status."""
+    # One extra byte is enough to notice that a file is too large without reading all of it.
+    content = await file.read(settings.max_upload_bytes + 1)
+    document = await service.register_upload(file.filename, content)
+    background_tasks.add_task(pipeline.run, document.id, content)
+    return DocumentResponse.model_validate(document)
+
+
+@router.get("")
+async def list_documents(
+    service: DocumentServiceDep,
+    limit: Annotated[int, Query(ge=1, le=200)] = 100,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> DocumentListResponse:
+    documents, total = await service.list_page(limit=limit, offset=offset)
+    items = [DocumentResponse.model_validate(document) for document in documents]
+    return DocumentListResponse(items=items, total=total)
+
+
+@router.get("/{document_id}")
+async def read_document(document_id: UUID, service: DocumentServiceDep) -> DocumentResponse:
+    return DocumentResponse.model_validate(await service.get(document_id))
+
+
+@router.delete("/{document_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_document(document_id: UUID, service: DocumentServiceDep) -> None:
+    """Remove the document and all its chunks."""
+    await service.delete(document_id)

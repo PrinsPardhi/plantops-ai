@@ -1,19 +1,86 @@
-"""Shared test fixtures."""
+"""Shared test fixtures.
+
+Tests use the real application with a temporary SQLite database, an in-memory Qdrant and
+fake AI providers. They need neither Docker nor an API key.
+"""
+
+from collections.abc import Iterator
+from dataclasses import replace
+from pathlib import Path
 
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from fpdf import FPDF
+from sqlalchemy import create_engine
 
-from app.config.settings import Settings
+from app.config.settings import PROJECT_ROOT, Settings
+from app.core.resources import create_resources
 from app.main import create_app
+from app.models.base import Base
+from tests.fakes import FakeChat, FakeEmbeddings
+
+SAMPLE_DATA = PROJECT_ROOT / "sample-data"
 
 
 @pytest.fixture
-def app() -> FastAPI:
+def settings(tmp_path: Path) -> Settings:
+    database = (tmp_path / "test.db").as_posix()
     # _env_file=None keeps tests independent of the developer's own .env file.
-    return create_app(Settings(_env_file=None, environment="test"))
+    return Settings(
+        _env_file=None,
+        environment="test",
+        database_url=f"sqlite+aiosqlite:///{database}",
+        qdrant_url=":memory:",
+        # Word counts give lower scores than a real embedding model.
+        retrieval_score_threshold=0.15,
+    )
 
 
 @pytest.fixture
-def client(app: FastAPI) -> TestClient:
-    return TestClient(app)
+def embeddings() -> FakeEmbeddings:
+    return FakeEmbeddings()
+
+
+@pytest.fixture
+def chat() -> FakeChat:
+    return FakeChat()
+
+
+@pytest.fixture
+def app(settings: Settings, embeddings: FakeEmbeddings, chat: FakeChat) -> FastAPI:
+    engine = create_engine(settings.sqlalchemy_url.replace("+aiosqlite", ""))
+    Base.metadata.create_all(engine)
+    engine.dispose()
+    resources = replace(create_resources(settings), embeddings=embeddings, chat=chat)
+    return create_app(settings, resources)
+
+
+@pytest.fixture
+def client(app: FastAPI) -> Iterator[TestClient]:
+    # "with" runs the startup and shutdown code. TestClient also waits for background tasks,
+    # so a document is fully processed when the upload call returns.
+    with TestClient(app) as test_client:
+        yield test_client
+
+
+@pytest.fixture
+def el8_report() -> bytes:
+    return (SAMPLE_DATA / "EL-8 maintenance report.pdf").read_bytes()
+
+
+def make_pdf(*pages: str) -> bytes:
+    pdf = FPDF()
+    pdf.set_font("helvetica", size=11)
+    for text in pages:
+        pdf.add_page()
+        if text:
+            pdf.multi_cell(0, 6, text)
+    return bytes(pdf.output())
+
+
+def upload(client: TestClient, name: str, content: bytes) -> str:
+    """Upload a file that must be accepted and return its ID."""
+    response = client.post("/api/v1/documents/upload", files={"file": (name, content)})
+    assert response.status_code == 202, response.text
+    return str(response.json()["id"])

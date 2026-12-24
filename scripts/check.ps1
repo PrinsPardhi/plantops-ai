@@ -8,8 +8,8 @@ $groups = @{
         param($root)
         Set-Location "$root\backend"
         $python = '.venv\Scripts\python.exe'
-        & $python -m ruff format --check .; if ($LASTEXITCODE) { throw 'Formatting check failed' }
-        & $python -m ruff check .; if ($LASTEXITCODE) { throw 'Lint failed' }
+        & $python -m ruff format --check . ..\scripts; if ($LASTEXITCODE) { throw 'Formatting check failed' }
+        & $python -m ruff check . ..\scripts; if ($LASTEXITCODE) { throw 'Lint failed' }
         & $python -m mypy app tests; if ($LASTEXITCODE) { throw 'Type check failed' }
         & $python -m pytest -q; if ($LASTEXITCODE) { throw 'Tests failed' }
     }

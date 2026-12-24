@@ -4,30 +4,90 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from sqlalchemy import URL
 
 # settings.py -> config -> app -> backend -> plantops-ai
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 
 
 class Settings(BaseSettings):
-    """Every variable is prefixed, e.g. ``log_level`` is read from ``PLANTOPS_LOG_LEVEL``."""
+    """``log_level`` is read from ``PLANTOPS_LOG_LEVEL``, and so on.
+
+    Fields with a ``validation_alias`` use exactly that name instead, because the variable
+    is shared with Docker Compose or belongs to an external provider.
+    """
 
     model_config = SettingsConfigDict(
         env_prefix="PLANTOPS_",
         env_file=PROJECT_ROOT / ".env",
         env_file_encoding="utf-8",
-        # The same .env also holds Docker Compose variables that the backend does not use.
+        # "DEEPINFRA_API_KEY=" in .env means "not set", not "an empty key".
+        env_ignore_empty=True,
+        # Lets code and tests write Settings(deepinfra_model=...) despite the alias.
+        populate_by_name=True,
         extra="ignore",
     )
 
+    # Application
     app_name: str = "PlantOps AI"
-    app_version: str = "0.1.0"
+    app_version: str = "0.2.0"
     environment: Literal["development", "test", "production"] = "development"
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
     api_v1_prefix: str = "/api/v1"
     # Lists are written as JSON in the environment: ["http://localhost:4200"]
     cors_origins: list[str] = ["http://localhost:4200"]
+
+    # PostgreSQL. A full database_url wins over the separate parts.
+    database_url: str | None = None
+    postgres_host: str = Field("localhost", validation_alias="POSTGRES_HOST")
+    postgres_port: int = Field(5432, validation_alias="POSTGRES_PORT")
+    postgres_db: str = Field("plantops", validation_alias="POSTGRES_DB")
+    postgres_user: str = Field("plantops", validation_alias="POSTGRES_USER")
+    postgres_password: SecretStr = Field(SecretStr(""), validation_alias="POSTGRES_PASSWORD")
+
+    # Qdrant. ":memory:" runs it inside the backend process, without saving anything.
+    qdrant_url: str = "http://localhost:6333"
+    qdrant_collection: str = "plantops"
+
+    # AI providers. Adding a provider means extending these lists and app/ai/factory.py.
+    llm_provider: Literal["deepinfra"] = "deepinfra"
+    embedding_provider: Literal["deepinfra"] = "deepinfra"
+    llm_max_tokens: int = Field(2048, gt=0)
+    ai_timeout_seconds: float = Field(60, gt=0)
+    deepinfra_api_key: SecretStr | None = Field(None, validation_alias="DEEPINFRA_API_KEY")
+    deepinfra_base_url: str = Field(
+        "https://api.deepinfra.com/v1/openai", validation_alias="DEEPINFRA_BASE_URL"
+    )
+    deepinfra_model: str | None = Field(None, validation_alias="DEEPINFRA_MODEL")
+    deepinfra_embedding_model: str | None = Field(
+        None, validation_alias="DEEPINFRA_EMBEDDING_MODEL"
+    )
+
+    # Ingestion
+    max_upload_bytes: int = Field(20 * 1024 * 1024, gt=0)
+    chunk_size: int = Field(1000, gt=0)
+    chunk_overlap: int = Field(150, ge=0)
+
+    # Retrieval
+    retrieval_top_k: int = Field(5, ge=1, le=20)
+    # Cosine similarity. The right value depends on the embedding model.
+    retrieval_score_threshold: float = Field(0.4, ge=-1, le=1)
+
+    @property
+    def sqlalchemy_url(self) -> str:
+        """The connection string, with special characters in the password escaped."""
+        if self.database_url:
+            return self.database_url
+        return URL.create(
+            "postgresql+asyncpg",
+            username=self.postgres_user,
+            password=self.postgres_password.get_secret_value(),
+            host=self.postgres_host,
+            port=self.postgres_port,
+            database=self.postgres_db,
+        ).render_as_string(hide_password=False)
 
 
 @lru_cache

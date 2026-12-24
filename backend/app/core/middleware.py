@@ -19,7 +19,7 @@ logger = logging.getLogger(__name__)
 
 
 class RequestContextMiddleware:
-    """Plain ASGI middleware, which also works with the streamed LLM responses planned later."""
+    """Plain ASGI middleware, which passes streamed LLM responses through without buffering."""
 
     def __init__(self, app: ASGIApp) -> None:
         self.app = app
@@ -40,6 +40,9 @@ class RequestContextMiddleware:
                 status_code = message["status"]
                 MutableHeaders(scope=message)[REQUEST_ID_HEADER] = request_id
             await send(message)
+            # Log now instead of after the app returns, which also waits for background tasks.
+            if message["type"] == "http.response.body" and not message.get("more_body", False):
+                _log_request(scope, status_code, started_at)
 
         try:
             await self.app(scope, receive, send_with_request_id)
@@ -51,7 +54,6 @@ class RequestContextMiddleware:
             response = build_error_response(500, "internal_error", "An unexpected error occurred.")
             await response(scope, receive, send_with_request_id)
         finally:
-            _log_request(scope, status_code, started_at)
             request_id_var.reset(token)
 
 

@@ -1,0 +1,24 @@
+<app-page-header
+  heading="Documents"
+  description="Manage manuals, procedures and maintenance records."
+/>
+
+<app-document-upload (uploaded)="refresh()" />
+
+@if (error(); as message) {
+  <app-error-message [message]="message" (retry)="refresh()" />
+}
+
+@if (documents(); as list) {
+  @if (list.items.length > 0) {
+    <app-document-table [documents]="list.items" [total]="list.total" (deleted)="delete($event)" />
+  } @else {
+    <app-empty-state
+      icon="documents"
+      heading="No documents yet"
+      message="Upload a file to make it available in the chat. The sample-data folder contains examples."
+    />
+  }
+} @else if (!error()) {
+  <p role="status">Loading documents…</p>
+}

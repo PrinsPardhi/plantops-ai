@@ -1,0 +1,45 @@
+<article>
+  <h2>{{ exchange().request.question }}</h2>
+
+  <!-- prettier-ignore -->
+  <p class="answer" [attr.aria-busy]="exchange().state === 'streaming'">@for (part of answerParts(); track $index) {@if (part.citationNumber; as number) {<button type="button" [attr.aria-label]="'Show source ' + number" (click)="showCitation(number, sources)">{{ number }}</button>} @else {{{ part.text }}}}</p>
+
+  <div role="status" class="note">
+    @switch (exchange().state) {
+      @case ('streaming') {
+        {{ exchange().answer ? 'Writing the answer…' : 'Searching the documents…' }}
+      }
+      @case ('stopped') {
+        Stopped. This answer is incomplete and its sources were not checked.
+      }
+    }
+  </div>
+
+  @if (exchange().error; as message) {
+    @if (exchange().answer) {
+      <p class="note">This answer is incomplete and its sources were not checked.</p>
+    }
+    @if (canRetry()) {
+      <app-error-message [message]="message" (retry)="retry.emit()" />
+    }
+  }
+
+  <div #sources>
+    @if (exchange().citations.length > 0) {
+      <h3>Sources</h3>
+      @for (citation of exchange().citations; track citation.number) {
+        <details [attr.data-citation]="citation.number">
+          <summary>
+            <span class="number">{{ citation.number }}</span>
+            <strong>{{ citation.file_name }}</strong>
+            @if (citation.location) {
+              <span class="location">{{ citation.location }}</span>
+            }
+          </summary>
+          <blockquote>{{ citation.excerpt }}</blockquote>
+          <p class="note">Similarity to the question: {{ citation.score }}</p>
+        </details>
+      }
+    }
+  </div>
+</article>

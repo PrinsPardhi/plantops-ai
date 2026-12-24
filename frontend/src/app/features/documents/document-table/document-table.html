@@ -1,0 +1,54 @@
+<div class="scroll">
+  <table>
+    <thead>
+      <tr>
+        <th scope="col">Name</th>
+        <th scope="col">Status</th>
+        <th scope="col" class="number">Size</th>
+        <th scope="col" class="number">Chunks</th>
+        <th scope="col">Uploaded</th>
+        <th scope="col"><span class="visually-hidden">Actions</span></th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (document of documents(); track document.id) {
+        <tr>
+          <td class="name">
+            {{ document.file_name }}
+            @if (document.error_message; as reason) {
+              <p class="reason">{{ reason }}</p>
+            }
+          </td>
+          <td>
+            <span class="status" [class]="document.status">
+              {{ statusLabels[document.status] }}
+            </span>
+          </td>
+          <td class="number">{{ document.size_bytes | fileSize }}</td>
+          <td class="number">{{ document.chunk_count }}</td>
+          <td class="date">{{ document.created_at | date: 'medium' }}</td>
+          <td class="actions">
+            @if (confirmingId() === document.id) {
+              <button type="button" class="danger" (click)="confirmDelete(document)">
+                Confirm delete
+              </button>
+              <button type="button" (click)="confirmingId.set(null)">Cancel</button>
+            } @else {
+              <button
+                type="button"
+                [attr.aria-label]="'Delete ' + document.file_name"
+                [disabled]="isInProgress(document)"
+                (click)="confirmingId.set(document.id)"
+              >
+                Delete
+              </button>
+            }
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>
+@if (documents().length < total()) {
+  <p class="note">Showing the newest {{ documents().length }} of {{ total() }} documents.</p>
+}

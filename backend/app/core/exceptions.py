@@ -4,15 +4,19 @@ Services raise an AppError (or a subclass) and stay unaware of HTTP responses:
     raise AppError("Document not found", code="document_not_found", status_code=404)
 """
 
+import logging
 from http import HTTPStatus
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from sqlalchemy.exc import InterfaceError, OperationalError
 from starlette.exceptions import HTTPException
 
 from app.core.request_context import request_id_var
 from app.schemas.error import ErrorDetail, ErrorResponse, FieldError
+
+logger = logging.getLogger(__name__)
 
 
 class AppError(Exception):
@@ -52,6 +56,16 @@ def register_exception_handlers(app: FastAPI) -> None:
     @app.exception_handler(AppError)
     async def handle_app_error(_: Request, exc: AppError) -> JSONResponse:
         return build_error_response(exc.status_code, exc.code, exc.message)
+
+    # asyncpg raises plain ConnectionErrors when PostgreSQL is not running.
+    @app.exception_handler(ConnectionError)
+    @app.exception_handler(InterfaceError)
+    @app.exception_handler(OperationalError)
+    async def handle_database_unavailable(_: Request, exc: Exception) -> JSONResponse:
+        logger.error("Database unavailable", exc_info=exc)
+        return build_error_response(
+            503, "database_unavailable", "The database is not available right now."
+        )
 
     @app.exception_handler(HTTPException)
     async def handle_http_exception(_: Request, exc: HTTPException) -> JSONResponse:

@@ -1,0 +1,82 @@
+article {
+  margin-bottom: 16px;
+  padding: 20px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+}
+
+h2 {
+  margin-bottom: 12px;
+  font-size: 17px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+h3 {
+  margin: 20px 0 8px;
+  color: var(--color-text-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.answer {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+
+  button {
+    margin: 0 2px;
+    padding: 0 6px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    background: var(--color-bg);
+    color: var(--color-link);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+}
+
+.note {
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+app-error-message {
+  margin: 12px 0 0;
+}
+
+details {
+  border-top: 1px solid var(--color-border);
+}
+
+summary {
+  padding: 10px 0;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.number {
+  margin: 0 6px;
+  color: var(--color-link);
+  font-weight: 600;
+}
+
+.location {
+  margin-left: 8px;
+  color: var(--color-text-muted);
+}
+
+blockquote {
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: var(--radius);
+  background: var(--color-bg);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+details .note {
+  padding: 8px 0 12px;
+}

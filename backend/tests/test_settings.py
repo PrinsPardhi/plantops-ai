@@ -7,7 +7,8 @@ from app.config.settings import Settings
 @pytest.fixture(autouse=True)
 def clear_plantops_variables(monkeypatch: pytest.MonkeyPatch) -> None:
     for field in Settings.model_fields:
-        monkeypatch.delenv(f"PLANTOPS_{field.upper()}", raising=False)
+        for name in (f"PLANTOPS_{field.upper()}", field.upper()):
+            monkeypatch.delenv(name, raising=False)
 
 
 def test_defaults_are_usable_without_an_env_file() -> None:
@@ -32,3 +33,17 @@ def test_invalid_environment_is_rejected(monkeypatch: pytest.MonkeyPatch) -> Non
 
     with pytest.raises(ValidationError):
         Settings(_env_file=None)
+
+
+def test_database_password_is_escaped() -> None:
+    settings = Settings(_env_file=None, postgres_password="p@ss/word")  # noqa: S106
+
+    assert settings.sqlalchemy_url == (
+        "postgresql+asyncpg://plantops:p%40ss%2Fword@localhost:5432/plantops"
+    )
+
+
+def test_empty_variable_counts_as_not_set(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("DEEPINFRA_API_KEY", "")
+
+    assert Settings(_env_file=None).deepinfra_api_key is None

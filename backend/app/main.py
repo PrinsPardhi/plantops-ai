@@ -1,21 +1,38 @@
 """Application entry point. Run from backend/ with: uvicorn app.main:app --reload"""
 
+import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy.exc import SQLAlchemyError
 
 from app.api.v1.router import api_v1_router
 from app.config.settings import Settings, get_settings
 from app.core.exceptions import register_exception_handlers
 from app.core.logging import configure_logging
 from app.core.middleware import REQUEST_ID_HEADER, RequestContextMiddleware
+from app.core.resources import Resources, create_resources
+from app.services.document_service import DocumentService
+
+logger = logging.getLogger(__name__)
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
-    """Build the application. Tests pass their own settings to stay independent of .env."""
+def create_app(settings: Settings | None = None, resources: Resources | None = None) -> FastAPI:
+    """Build the application. Tests pass their own settings and fake resources."""
     resolved = settings or get_settings()
     configure_logging(resolved.log_level)
 
-    app = FastAPI(title=resolved.app_name, version=resolved.app_version)
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        """Code before ``yield`` runs at startup, code after it at shutdown."""
+        app.state.resources = resources or create_resources(resolved)
+        await _fail_interrupted_documents(app.state.resources, resolved)
+        yield
+        await app.state.resources.close()
+
+    app = FastAPI(title=resolved.app_name, version=resolved.app_version, lifespan=lifespan)
     app.dependency_overrides[get_settings] = lambda: resolved
 
     # The middleware added last runs first, so CORS headers are also set on error responses.
@@ -31,6 +48,23 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     register_exception_handlers(app)
     app.include_router(api_v1_router, prefix=resolved.api_v1_prefix)
     return app
+
+
+async def _fail_interrupted_documents(resources: Resources, settings: Settings) -> None:
+    """A database problem is only logged, so the health check stays reachable."""
+    try:
+        async with resources.session_factory() as session:
+            service = DocumentService(
+                session,
+                vector_store=resources.vector_store,
+                max_upload_bytes=settings.max_upload_bytes,
+            )
+            await service.fail_interrupted()
+    except (SQLAlchemyError, OSError) as error:
+        logger.warning(
+            "The database is not ready. Is it running, and did you run 'alembic upgrade head'?",
+            extra={"context": {"error": type(error).__name__}},
+        )
 
 
 app = create_app()

@@ -1,0 +1,47 @@
+<app-page-header heading="Chat" description="Ask questions about your plant documentation." />
+
+@for (exchange of chat.exchanges(); track exchange.id) {
+  <app-chat-exchange
+    [exchange]="exchange"
+    [canRetry]="!chat.isAnswering()"
+    (retry)="chat.ask(exchange.request)"
+  />
+} @empty {
+  <app-empty-state
+    icon="chat"
+    heading="Ask your first question"
+    message="For example: Why did machine EL-8 overheat? Every answer shows the sources it is based on."
+  />
+}
+
+@if (hasNoDocuments()) {
+  <p class="hint">
+    There are no processed documents yet. <a routerLink="/documents">Upload a document</a> first.
+  </p>
+}
+
+<form (submit)="send($event)">
+  <label for="question">Question</label>
+  <textarea
+    id="question"
+    rows="2"
+    maxlength="2000"
+    [value]="question()"
+    (input)="question.set($any($event.target).value)"
+    (keydown.enter)="sendOnEnter($event)"
+  ></textarea>
+  <div class="controls">
+    <label for="document">Search in</label>
+    <select id="document" (change)="documentId.set($any($event.target).value)">
+      <option value="">All documents</option>
+      @for (document of readyDocuments(); track document.id) {
+        <option [value]="document.id">{{ document.file_name }}</option>
+      }
+    </select>
+    @if (chat.isAnswering()) {
+      <button type="button" class="secondary" (click)="chat.stop()">Stop</button>
+    } @else {
+      <button type="submit" [disabled]="!canSend()">Ask</button>
+    }
+  </div>
+</form>

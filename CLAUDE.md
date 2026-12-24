@@ -6,9 +6,10 @@ We are building PlantOps AI, an enterprise-grade Agentic RAG and Knowledge Intel
 
 ## Current status
 
-- Phase 0 (project foundation): code complete, automated checks pass.
-- Still open in Phase 0: the Docker Compose services (PostgreSQL, Redis, Qdrant) have never been started, so their health checks are unverified.
-- Phase 1 has not been started or approved. Proposed scope: authentication, tenants and roles.
+- Phase 0 (project foundation) and Phase 1 (basic RAG): code complete, automated checks pass.
+- Not verified yet: the Docker Compose services have never been started, and no real DeepInfra call has been made. The similarity threshold (0.4) is a starting value that needs tuning with the real embedding model.
+- Authentication and tenant separation do not exist yet. Section 7 requires them, so add them before the application is used by more than one person.
+- The next phase has not been chosen or approved.
 - Setup commands are in `README.md`; the structure and decisions are in `docs/architecture.md`.
 
 Update this section at the end of every phase.

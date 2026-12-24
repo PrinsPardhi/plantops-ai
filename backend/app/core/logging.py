@@ -48,6 +48,10 @@ def configure_logging(level: str) -> None:
         uvicorn_logger.handlers.clear()
         uvicorn_logger.propagate = True
 
+    # The AI and Qdrant clients would otherwise log a line for every request they send.
+    for name in ("httpx", "httpx2"):
+        logging.getLogger(name).setLevel(logging.WARNING)
+
     # RequestContextMiddleware writes a richer access log, so silence Uvicorn's own.
     access_logger = logging.getLogger("uvicorn.access")
     access_logger.handlers.clear()

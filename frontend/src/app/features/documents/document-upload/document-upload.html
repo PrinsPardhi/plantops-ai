@@ -1,0 +1,29 @@
+<div class="panel">
+  <label for="files">Upload documents</label>
+  <p id="files-hint">PDF, DOCX, TXT, Markdown, CSV or XLSX, up to 20 MB each.</p>
+  <input
+    #fileInput
+    id="files"
+    type="file"
+    multiple
+    accept=".pdf,.docx,.txt,.md,.markdown,.csv,.xlsx"
+    aria-describedby="files-hint"
+    [disabled]="uploadingFileName() !== null"
+    (change)="uploadSelection(fileInput)"
+  />
+  <div role="status">
+    @if (uploadingFileName(); as name) {
+      <p>Uploading {{ name }}…</p>
+    }
+  </div>
+</div>
+
+@if (failures().length > 0) {
+  <ul role="alert">
+    @for (failure of failures(); track $index) {
+      <li>
+        <strong>{{ failure.fileName }}</strong> was not uploaded. {{ failure.reason }}
+      </li>
+    }
+  </ul>
+}
