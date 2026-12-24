@@ -1,1 +1,1 @@
-"""Finds the chunks that are most relevant to a question."""
+"""Measures how well retrieval works, using questions with known relevant documents."""
