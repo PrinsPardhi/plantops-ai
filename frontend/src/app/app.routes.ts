@@ -27,6 +27,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/chat/chat').then((m) => m.Chat),
       },
       {
+        path: 'agents',
+        title: 'Agents | PlantOps AI',
+        loadComponent: () => import('./features/agents/agents').then((m) => m.Agents),
+      },
+      {
         path: 'documents',
         title: 'Documents | PlantOps AI',
         loadComponent: () => import('./features/documents/documents').then((m) => m.Documents),

@@ -74,6 +74,8 @@ replaces the streamed text. Errors need their own event because status 200 has a
 | `main.py` | Creates the application and connects its parts | Uvicorn, tests |
 | `api/` | Routes. They translate HTTP to service calls and contain no business logic | `main.py` |
 | `schemas/` | Shape of API requests and responses (Pydantic) | `api/`, `services/`, `core/` |
+| `agents/` | The team of agents. See [Agents](agents.md) | `services/agent_service.py` |
+| `manufacturing/` | Prepared queries for machines, incidents and production figures | `agents/`, `services/` |
 | `auth/` | Passwords, tokens, roles and their permissions | `dependencies/`, `services/` |
 | `dependencies/` | Builds the services that FastAPI injects into routes | `api/` |
 | `services/` | Business logic: managing documents and answering questions | `api/` |
@@ -173,6 +175,9 @@ request with token -> signature and expiry -> load user -> permission of the rou
 
 | Decision | Reason |
 | --- | --- |
+| Agents choose prepared queries instead of writing SQL | A wrong or manipulated model cannot read other tables or change data |
+| The final agent answer is not written by a model | Only reviewed statements reach the user |
+| Unfinished agent runs are saved with LangGraph's synchronous PostgreSQL saver in threads | The asynchronous one does not work with the event loop on Windows |
 | Neo4j 5.26 instead of the newest version | Long-term support release |
 | The graph returns document sections, not bare facts | Every answer can still cite and show its source |
 | Facts are only saved with an exact quote | Prevents the model from inventing relations unnoticed |

@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 
+from langgraph.checkpoint.base import BaseCheckpointSaver
 from neo4j import AsyncDriver, AsyncGraphDatabase
 from qdrant_client import AsyncQdrantClient
 from sqlalchemy.ext.asyncio import (
@@ -11,6 +12,8 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 
+from app.agents.checkpoints import ThreadedPostgresSaver, create_checkpointer
+from app.agents.workflow import AgentWorkflow, create_workflow
 from app.ai.factory import create_chat_provider, create_embedding_provider
 from app.ai.interfaces import ChatProvider, EmbeddingProvider
 from app.config.settings import Settings
@@ -47,8 +50,12 @@ class Resources:
     # None if the knowledge graph is switched off.
     graph: GraphRepository | None
     graph_indexer: GraphIndexer | None
+    agent_workflow: AgentWorkflow
+    checkpointer: BaseCheckpointSaver[str]
 
     async def close(self) -> None:
+        if isinstance(self.checkpointer, ThreadedPostgresSaver):
+            await self.checkpointer.close()
         await self.qdrant.close()
         await self.neo4j.close()
         await self.engine.dispose()
@@ -112,8 +119,13 @@ def create_resources(
         )
         graph_retriever = GraphRetriever(graph, session_factory, settings.graph)
 
+    checkpointer = create_checkpointer(settings)
     return Resources(
         engine=engine,
+        checkpointer=checkpointer,
+        agent_workflow=create_workflow(
+            checkpointer, step_timeout_seconds=settings.agents.step_timeout_seconds
+        ),
         session_factory=session_factory,
         qdrant=qdrant,
         neo4j=neo4j,

@@ -22,12 +22,13 @@ describe('App', () => {
     const links = Array.from(harness.routeNativeElement!.querySelectorAll('nav a'), (link) =>
       link.textContent?.trim(),
     );
-    expect(links).toEqual(['Dashboard', 'Chat', 'Documents', 'Analytics', 'Settings']);
+    expect(links).toEqual(['Dashboard', 'Chat', 'Agents', 'Documents', 'Analytics', 'Settings']);
   });
 
   it.each([
     ['/dashboard', 'Dashboard'],
     ['/chat', 'Chat'],
+    ['/agents', 'Agents'],
     ['/documents', 'Documents'],
     ['/analytics', 'Analytics'],
     ['/settings', 'Settings'],

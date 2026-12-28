@@ -8,6 +8,7 @@ from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import URL
 
+from app.config.agents import AgentSettings
 from app.config.auth import AuthSettings
 from app.config.graph import GraphSettings
 from app.config.retrieval import RetrievalSettings
@@ -38,7 +39,7 @@ class Settings(BaseSettings):
 
     # Application
     app_name: str = "PlantOps AI"
-    app_version: str = "0.4.0"
+    app_version: str = "0.5.0"
     environment: Literal["development", "test", "production"] = "development"
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
     api_v1_prefix: str = "/api/v1"
@@ -94,6 +95,7 @@ class Settings(BaseSettings):
     auth: AuthSettings = AuthSettings()
     retrieval: RetrievalSettings = RetrievalSettings()
     graph: GraphSettings = GraphSettings()
+    agents: AgentSettings = AgentSettings()
 
     @property
     def embedding_model(self) -> str:

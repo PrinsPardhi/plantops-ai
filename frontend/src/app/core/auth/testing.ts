@@ -6,8 +6,8 @@ import { Permission, Role } from './user.model';
 
 const PERMISSIONS: Record<Role, readonly Permission[]> = {
   viewer: ['read'],
-  engineer: ['read', 'manage_documents'],
-  admin: ['read', 'manage_documents', 'manage_users'],
+  engineer: ['read', 'manage_documents', 'create_tasks'],
+  admin: ['read', 'manage_documents', 'create_tasks', 'manage_users'],
 };
 
 /** Only for tests: signs in through the real service with a fake response. */

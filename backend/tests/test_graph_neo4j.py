@@ -4,6 +4,7 @@ Skipped if Neo4j is not running, unless REQUIRE_SERVICES=1 is set (as in CI). Ea
 own tenant and removes it afterwards, so your data is never touched.
 """
 
+import json
 import os
 from collections.abc import Iterator
 from typing import Any
@@ -30,11 +31,20 @@ COMMON_CAUSE = "Which machines experienced cooling failures, and what common com
 class GraphChat(FakeChat):
     """Answers like FakeChat, but extracts the prepared facts."""
 
+    def __init__(self) -> None:
+        super().__init__()
+        # The first words of an agent's system prompt, and its reply.
+        self.agent_replies: dict[str, dict[str, Any]] = {}
+
     async def generate(self, prompt: Any) -> str:  # noqa: ANN401
         if prompt.system.startswith("You extract facts"):
             if self.error:
                 raise self.error
             return await PreparedExtractions().generate(prompt)
+        for start, reply in self.agent_replies.items():
+            if prompt.system.startswith(start):
+                self.prompts.append(prompt)
+                return json.dumps(reply)
         return await super().generate(prompt)
 
 
@@ -206,6 +216,37 @@ def test_answer_combines_text_and_graph_with_citations(
     prompt = chat.prompts[-1].user
     assert "Relations: " in prompt
     assert "INC-2026-0140 RELATED_TO thermostatic valve TV-20" in prompt
+
+
+def test_graph_agent_finds_connections_and_shared_failures(
+    client: TestClient, chat: GraphChat, ids: dict[str, str]
+) -> None:
+    question = "Compare EL-8 and EL-9 incidents and identify the common failure pattern."
+    chat.agent_replies = {
+        "You are the supervisor": {
+            "intent": "relationship_question",
+            "tasks": [{"agent": "graph", "instruction": question}],
+        },
+        "You analyse evidence": {
+            "findings": [{"statement": "Both had a coolant filter failure.", "evidence": [1, 2]}]
+        },
+        "You review findings": {"verdicts": [{"finding": 1, "supported": True}]},
+    }
+
+    text = client.post("/api/v1/agents/runs", json={"question": question}).text
+    events = [json.loads(line[6:]) for line in text.splitlines() if line]
+
+    [found] = [e for e in events if e.get("agent") == "graph" and e["status"] == "done"]
+    assert found["sources"] == [
+        "Relations of EL-8",
+        "Relations of EL-9",
+        "Connection between EL-8 and EL-9",
+        "Failures on several machines",
+    ]
+    assert events[-1]["response"]["grounded"] is True
+    evidence = chat.prompts[-1].user
+    assert "Machines EL-8, EL-9 had incidents" in evidence
+    assert "INC-2026-0093 RELATED_TO coolant filter F-90" in evidence or "F-90" in evidence
 
 
 def test_filters_also_apply_to_the_graph(client: TestClient, ids: dict[str, str]) -> None:

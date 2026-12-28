@@ -2,11 +2,14 @@
 
 An agentic RAG and knowledge intelligence platform for manufacturing operations.
 
-**Status: Phase 3, GraphRAG.** Upload manufacturing documents, ask questions and get
+**Status: Phase 4, agents.** Upload manufacturing documents, ask questions and get
 answers that are based only on those documents, with citations. If the documents do not contain the
 answer, the assistant says so. The search combines meaning and exact words, reranks the results and
 can split complex questions. A knowledge graph connects machines, components and incidents across
 documents.
+
+For harder questions, a team of agents searches documents, manufacturing data and the graph, and
+reviews the answer. Agents can propose maintenance tasks, which are only saved after your approval.
 
 Users sign in and have a role. Each plant (tenant) only sees its own documents.
 
@@ -64,6 +67,8 @@ cd backend
 # Only once: create your own account. The command asks for a password.
 cd backend
 .venv\Scripts\python.exe -m app.auth.create_admin you@example.com
+# Optional: fictional machines, incidents and production figures for the agents
+.venv\Scripts\python.exe -m app.manufacturing.load_sample_data
 ```
 
 ```powershell
@@ -101,6 +106,9 @@ Documents show the number of facts found for the knowledge graph. To see it at w
 knowledge graph** and ask: *Which other machines contain the component that caused incident
 INC-2026-0140?*
 
+Open **Agents** to let several agents work on a question. The page suggests examples, and
+[Agents](docs/agents.md) explains what happens.
+
 **After updating from Phase 1**, run `alembic upgrade head` and upload your documents again: the new
 search needs new indexes.
 
@@ -108,7 +116,7 @@ The sample documents are fictional. `scripts/create_sample_data.py` creates them
 
 ## Users and roles
 
-| Role | Read, search, ask | Upload and delete documents | Manage users |
+| Role | Read, search, ask | Documents and maintenance tasks | Manage users |
 | --- | --- | --- | --- |
 | Viewer | x | | |
 | Engineer | x | x | |
@@ -177,6 +185,8 @@ All requests except the sign-in and the health check need a token.
 | `DELETE /api/v1/documents/{document_id}` | Delete a document and its chunks |
 | `POST /api/v1/chat` | Get the answer in one piece |
 | `POST /api/v1/chat/stream` | Get the answer while it is written (server-sent events) |
+| `POST /api/v1/agents/runs` | Let the agents answer a question (server-sent events) |
+| `POST /api/v1/agents/runs/{run_id}/resume` | Approve or reject a task, or continue after an error |
 | `POST /api/v1/documents/{document_id}/graph` | Build the knowledge graph of a document again |
 | `GET /api/v1/graph/...` | [Explore the knowledge graph](docs/graph.md#api) |
 | `POST /api/v1/search` | Get the matching chunks with scores and diagnostics |
@@ -194,9 +204,8 @@ powershell -ExecutionPolicy Bypass -File scripts\check.ps1
 ```
 
 This runs formatting, linting, type checks, tests, the production build and Compose validation. The
-tests need no API key: they use SQLite, an in-memory Qdrant and a fake provider. The tests of the
-knowledge graph need a running Neo4j and are skipped without it. They use their own tenant and remove
-it afterwards. Set `$env:REQUIRE_SERVICES = "1"` to make them fail instead of being skipped.
+tests need no API key: they use SQLite, an in-memory Qdrant and a fake provider. A few tests need a
+running Neo4j or PostgreSQL and are skipped without them. They remove what they create. Set `$env:REQUIRE_SERVICES = "1"` to make them fail instead of being skipped.
 
 ## Folders
 
@@ -206,7 +215,7 @@ it afterwards. Set `$env:REQUIRE_SERVICES = "1"` to make them fail instead of be
 | `backend/` | FastAPI application, database migrations and tests |
 | `infrastructure/docker/` | Docker Compose file for PostgreSQL, Redis, Qdrant and Neo4j |
 | `sample-data/` | Fictional documents to try the application |
-| `docs/` | [Architecture](docs/architecture.md), [retrieval](docs/retrieval.md), [knowledge graph](docs/graph.md) and [benchmark](docs/benchmark.md) |
+| `docs/` | [Architecture](docs/architecture.md), [retrieval](docs/retrieval.md), [knowledge graph](docs/graph.md), [agents](docs/agents.md) and [benchmark](docs/benchmark.md) |
 | `scripts/` | Developer scripts |
 
 ## Configuration
@@ -218,6 +227,7 @@ it afterwards. Set `$env:REQUIRE_SERVICES = "1"` to make them fail instead of be
 
 ## Known limits
 
+- The agents have not been tested with a real language model yet.
 - The API does not limit failed sign-ins yet, so passwords can be guessed by trying many. Do not make
   it reachable from the internet.
 - Tokens are sent unencrypted without HTTPS, which local development does not use.

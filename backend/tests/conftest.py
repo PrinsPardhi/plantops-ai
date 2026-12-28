@@ -4,6 +4,8 @@ Tests use the real application with a temporary SQLite database, an in-memory Qd
 fake AI providers. They need neither Docker nor an API key.
 """
 
+import os
+import socket
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -96,6 +98,19 @@ def client(app: FastAPI, settings: Settings) -> Iterator[TestClient]:
 @pytest.fixture
 def el8_report() -> bytes:
     return (SAMPLE_DATA / "EL-8 maintenance report.pdf").read_bytes()
+
+
+@pytest.fixture
+def postgres_settings() -> Settings:
+    """The developer's PostgreSQL. Tests that use it must remove what they create."""
+    real = Settings()
+    try:
+        with socket.create_connection((real.postgres_host, real.postgres_port), timeout=2):
+            return real
+    except OSError:
+        if os.environ.get("REQUIRE_SERVICES"):
+            raise
+        pytest.skip("PostgreSQL is not running")
 
 
 def sign_in(

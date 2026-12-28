@@ -1,0 +1,25 @@
+<!-- prettier-ignore -->
+<p class="answer" [attr.aria-busy]="busy()">@for (part of answerParts(); track $index) {@if (part.citationNumber; as number) {<button type="button" [attr.aria-label]="'Show source ' + number" (click)="showSource(number, list)">{{ number }}</button>} @else {{{ part.text }}}}</p>
+
+<ng-content />
+
+<div #list>
+  @if (sources().length > 0) {
+    <h3>Sources</h3>
+    @for (source of sources(); track source.number) {
+      <details [attr.data-citation]="source.number">
+        <summary>
+          <span class="number">{{ source.number }}</span>
+          <strong>{{ source.title }}</strong>
+          @if (source.location) {
+            <span class="location">{{ source.location }}</span>
+          }
+        </summary>
+        <blockquote>{{ source.excerpt }}</blockquote>
+        @if (source.note) {
+          <p class="note">{{ source.note }}</p>
+        }
+      </details>
+    }
+  }
+</div>

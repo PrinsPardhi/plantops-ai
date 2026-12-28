@@ -3,16 +3,22 @@
 A route only declares what it needs, e.g. ``service: DocumentServiceDep``.
 """
 
+from collections.abc import Callable
 from typing import Annotated
+from uuid import UUID
 
 from fastapi import Depends
 
+from app.agents.state import AgentContext
+from app.auth.permissions import Permission
 from app.dependencies.auth import CurrentUserDep
 from app.dependencies.resources import ResourcesDep, SessionDep
 from app.dependencies.settings import SettingsDep
 from app.ingestion.pipeline import IngestionPipeline
+from app.services.agent_service import AgentService
 from app.services.document_service import DocumentService
 from app.services.graph_service import GraphService
+from app.services.manufacturing_service import ManufacturingService
 from app.services.rag_service import RagService
 from app.services.user_service import UserService
 
@@ -61,6 +67,34 @@ def get_user_service(session: SessionDep, tenant_id: TenantIdDep) -> UserService
     return UserService(session, tenant_id=tenant_id)
 
 
+type AgentServiceFactory = Callable[[UUID], AgentService]
+
+
+def get_agent_service_factory(
+    resources: ResourcesDep, user: CurrentUserDep, settings: SettingsDep
+) -> AgentServiceFactory:
+    """Agents only get tools that are limited to the tenant and permissions of the user."""
+
+    def create(run_id: UUID) -> AgentService:
+        context = AgentContext(
+            run_id=run_id,
+            tenant_id=user.tenant_id,
+            user_id=user.id,
+            can_create_tasks=Permission.CREATE_TASKS in user.permissions,
+            chat=resources.chat,
+            retrieval=resources.retrieval,
+            graph=GraphService(resources.graph, tenant_id=user.tenant_id, settings=settings.graph)
+            if resources.graph
+            else None,
+            manufacturing=ManufacturingService(resources.session_factory, user.tenant_id),
+            settings=settings.agents,
+        )
+        return AgentService(resources.agent_workflow, context)
+
+    return create
+
+
+AgentServiceFactoryDep = Annotated[AgentServiceFactory, Depends(get_agent_service_factory)]
 UserServiceDep = Annotated[UserService, Depends(get_user_service)]
 GraphServiceDep = Annotated[GraphService, Depends(get_graph_service)]
 DocumentServiceDep = Annotated[DocumentService, Depends(get_document_service)]

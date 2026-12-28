@@ -21,6 +21,7 @@ export class Sidebar {
   protected readonly items: readonly NavigationItem[] = [
     { label: 'Dashboard', path: '/dashboard', icon: 'dashboard' },
     { label: 'Chat', path: '/chat', icon: 'chat' },
+    { label: 'Agents', path: '/agents', icon: 'agents' },
     { label: 'Documents', path: '/documents', icon: 'documents' },
     { label: 'Analytics', path: '/analytics', icon: 'analytics' },
     { label: 'Settings', path: '/settings', icon: 'settings' },
