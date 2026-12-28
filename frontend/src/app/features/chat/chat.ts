@@ -15,6 +15,7 @@ const STRATEGIES: readonly { readonly value: RetrievalStrategy; readonly label: 
   { value: 'sparse', label: 'Exact words (sparse)' },
   { value: 'hybrid', label: 'Hybrid' },
   { value: 'hybrid_rerank', label: 'Hybrid + reranking' },
+  { value: 'graph', label: 'Hybrid + knowledge graph' },
   { value: 'advanced', label: 'Full advanced' },
 ];
 

@@ -16,6 +16,9 @@ function createDocument(status: DocumentStatus, error: string | null = null): Pl
     status,
     error_message: error,
     chunk_count: 3,
+    graph_status: 'ready',
+    graph_error: null,
+    graph_fact_count: 7,
     created_at: '2026-08-14T10:00:00Z',
   };
 }

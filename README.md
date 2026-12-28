@@ -2,10 +2,11 @@
 
 An agentic RAG and knowledge intelligence platform for manufacturing operations.
 
-**Status: Phase 2, advanced retrieval.** Upload manufacturing documents, ask questions and get
+**Status: Phase 3, GraphRAG.** Upload manufacturing documents, ask questions and get
 answers that are based only on those documents, with citations. If the documents do not contain the
 answer, the assistant says so. The search combines meaning and exact words, reranks the results and
-can split complex questions.
+can split complex questions. A knowledge graph connects machines, components and incidents across
+documents.
 
 > There is no sign-in yet: everyone who can reach the API can see all documents. Run it only on your
 > own machine and do not upload confidential files.
@@ -24,7 +25,8 @@ Commands are for Windows PowerShell and start in the `plantops-ai` folder.
 ## First-time setup
 
 ```powershell
-# 1. Configuration: afterwards, open .env and set DEEPINFRA_API_KEY and POSTGRES_PASSWORD
+# 1. Configuration: afterwards, open .env and set DEEPINFRA_API_KEY,
+#    POSTGRES_PASSWORD and NEO4J_PASSWORD
 Copy-Item .env.example .env
 
 # 2. Backend
@@ -68,6 +70,7 @@ npm.cmd start
 | API documentation | http://localhost:8000/docs |
 | Health check | http://localhost:8000/api/v1/health |
 | Qdrant dashboard | http://localhost:6333/dashboard |
+| Neo4j browser | http://localhost:7474 |
 
 Stop the databases and keep their data:
 
@@ -86,6 +89,10 @@ docker compose --env-file .env -f infrastructure/docker/docker-compose.yml down
 
 The first question downloads the reranker model (about 90 MB) to `.models/`, so it takes longer.
 
+Documents show the number of facts found for the knowledge graph. To see it at work, choose **Hybrid +
+knowledge graph** and ask: *Which other machines contain the component that caused incident
+INC-2026-0140?*
+
 **After updating from Phase 1**, run `alembic upgrade head` and upload your documents again: the new
 search needs new indexes.
 
@@ -102,6 +109,7 @@ Choose one under the question on the chat page, or send `strategy` with a reques
 | `sparse` | BM25, compares words | Codes such as P-802 or E-311 |
 | `hybrid` | Both, merged with Reciprocal Rank Fusion | Both, very fast |
 | `hybrid_rerank` | `hybrid`, then a cross-encoder sorts the candidates | Default |
+| `graph` | `hybrid_rerank` plus sections that are [connected in the knowledge graph](docs/graph.md) | Questions about connections between machines, parts and incidents |
 | `advanced` | Also rewrites or splits the question and gives the model whole sections | Comparisons, questions with several parts |
 
 `/search` shows the found chunks, all scores and the duration of each step, without an answer:
@@ -121,6 +129,12 @@ cd backend
 
 It needs neither Docker nor an API key. See [the results and their limits](docs/benchmark.md).
 
+This compares text search with the knowledge graph. It needs Neo4j, but no API key:
+
+```powershell
+.venv\Scripts\python.exe -m app.evaluation.graph_demo
+```
+
 ## API
 
 | Request | Purpose |
@@ -131,6 +145,8 @@ It needs neither Docker nor an API key. See [the results and their limits](docs/
 | `DELETE /api/v1/documents/{document_id}` | Delete a document and its chunks |
 | `POST /api/v1/chat` | Get the answer in one piece |
 | `POST /api/v1/chat/stream` | Get the answer while it is written (server-sent events) |
+| `POST /api/v1/documents/{document_id}/graph` | Build the knowledge graph of a document again |
+| `GET /api/v1/graph/...` | [Explore the knowledge graph](docs/graph.md#api) |
 | `POST /api/v1/search` | Get the matching chunks with scores and diagnostics |
 | `GET /api/v1/health` | Check that the API is running |
 
@@ -146,7 +162,9 @@ powershell -ExecutionPolicy Bypass -File scripts\check.ps1
 ```
 
 This runs formatting, linting, type checks, tests, the production build and Compose validation. The
-tests need neither Docker nor an API key: they use SQLite, an in-memory Qdrant and a fake provider.
+tests need no API key: they use SQLite, an in-memory Qdrant and a fake provider. The tests of the
+knowledge graph need a running Neo4j and are skipped without it. They use their own tenant and remove
+it afterwards. Set `$env:REQUIRE_SERVICES = "1"` to make them fail instead of being skipped.
 
 ## Folders
 
@@ -154,9 +172,9 @@ tests need neither Docker nor an API key: they use SQLite, an in-memory Qdrant a
 | --- | --- |
 | `frontend/` | Angular application |
 | `backend/` | FastAPI application, database migrations and tests |
-| `infrastructure/docker/` | Docker Compose file for PostgreSQL, Redis and Qdrant |
+| `infrastructure/docker/` | Docker Compose file for PostgreSQL, Redis, Qdrant and Neo4j |
 | `sample-data/` | Fictional documents to try the application |
-| `docs/` | [Architecture](docs/architecture.md), [retrieval](docs/retrieval.md) and [benchmark](docs/benchmark.md) |
+| `docs/` | [Architecture](docs/architecture.md), [retrieval](docs/retrieval.md), [knowledge graph](docs/graph.md) and [benchmark](docs/benchmark.md) |
 | `scripts/` | Developer scripts |
 
 ## Configuration

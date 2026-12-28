@@ -159,6 +159,14 @@ def test_deleted_document_disappears_from_every_strategy(
         assert report["id"] not in {result["document_id"] for result in results}
 
 
+def test_graph_strategy_without_a_graph_still_searches_the_text(client: TestClient) -> None:
+    body = search(client, strategy="graph")
+
+    assert body["results"]
+    assert body["diagnostics"]["warnings"] == ["The knowledge graph is switched off."]
+    assert client.get("/api/v1/graph/entities", params={"text": "EL-8"}).status_code == 503
+
+
 def test_unknown_strategy_is_rejected(client: TestClient) -> None:
     response = client.post("/api/v1/search", json={"question": QUESTION, "strategy": "magic"})
 

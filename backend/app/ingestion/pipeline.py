@@ -7,6 +7,7 @@ from uuid import UUID, uuid5
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.exceptions import AppError
+from app.graph.indexer import GraphIndexer
 from app.ingestion.chunking import ParentSection, split_into_parents
 from app.ingestion.contextualization import Contextualizer
 from app.ingestion.loaders import load_document
@@ -29,6 +30,7 @@ class IngestionPipeline:
         session_factory: async_sessionmaker[AsyncSession],
         search_index: SearchIndex,
         contextualizer: Contextualizer,
+        graph_indexer: GraphIndexer | None,
         parent_size: int,
         chunk_size: int,
         chunk_overlap: int,
@@ -36,6 +38,7 @@ class IngestionPipeline:
         self._session_factory = session_factory
         self._search_index = search_index
         self._contextualizer = contextualizer
+        self._graph_indexer = graph_indexer
         self._parent_size = parent_size
         self._chunk_size = chunk_size
         self._chunk_overlap = chunk_overlap
@@ -59,6 +62,9 @@ class IngestionPipeline:
                 )
                 await session.rollback()
                 await self._save_failure(session, document_id, error)
+                return
+        if self._graph_indexer:
+            await self._graph_indexer.run(document_id)
 
     async def _process(self, session: AsyncSession, document: Document, content: bytes) -> None:
         # Parsing blocks, so it runs in a thread and the server can answer other requests.

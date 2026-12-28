@@ -1,6 +1,6 @@
 """Connects the retrieval techniques.
 
-    question -> plan -> dense + sparse search -> RRF -> rerank -> parent context
+    question -> plan -> dense + sparse search -> RRF -> rerank -> graph -> parent context
 
 The strategy decides which steps run. If an optional step fails, the pipeline continues
 without it and adds a warning, because a slightly worse result is better than none.
@@ -16,6 +16,7 @@ from uuid import UUID
 
 from app.config.retrieval import RetrievalSettings, RetrievalStrategy
 from app.core.exceptions import AppError
+from app.graph.retriever import GraphRetriever
 from app.retrieval.fusion import reciprocal_rank_fusion
 from app.retrieval.parent_context import ParentContextLoader, keep_best_chunk_per_parent
 from app.retrieval.query_planning import (
@@ -37,6 +38,7 @@ class Techniques:
     rerank: bool = False
     multi_query: bool = False
     decomposition: bool = False
+    graph: bool = False
     parent_context: bool = False
 
 
@@ -50,6 +52,15 @@ def select_techniques(strategy: RetrievalStrategy, settings: RetrievalSettings) 
             return Techniques(dense=True, sparse=True)
         case RetrievalStrategy.HYBRID_RERANK:
             return Techniques(dense=True, sparse=True, rerank=settings.rerank_enabled)
+        case RetrievalStrategy.GRAPH:
+            # The graph returns whole sections, so the text results are expanded as well.
+            return Techniques(
+                dense=True,
+                sparse=True,
+                rerank=settings.rerank_enabled,
+                graph=True,
+                parent_context=True,
+            )
         case RetrievalStrategy.ADVANCED:
             return Techniques(
                 dense=True,
@@ -57,6 +68,7 @@ def select_techniques(strategy: RetrievalStrategy, settings: RetrievalSettings) 
                 rerank=settings.rerank_enabled,
                 multi_query=settings.multi_query_enabled,
                 decomposition=settings.decomposition_enabled,
+                graph=True,
                 parent_context=settings.parent_context_enabled,
             )
 
@@ -75,6 +87,7 @@ class Diagnostics:
     question_type: QuestionType = QuestionType.SIMPLE
     queries: list[str] = field(default_factory=list)
     candidate_count: int = 0
+    graph_section_count: int = 0
     stages: list[Stage] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
 
@@ -103,6 +116,7 @@ class RetrievalPipeline:
         planner: QueryPlanner,
         reranker: Reranker,
         parent_context: ParentContextLoader,
+        graph: GraphRetriever | None,
         settings: RetrievalSettings,
     ) -> None:
         self._dense = dense
@@ -110,6 +124,7 @@ class RetrievalPipeline:
         self._planner = planner
         self._reranker = reranker
         self._parent_context = parent_context
+        self._graph = graph
         self._settings = settings
 
     async def retrieve(
@@ -132,6 +147,8 @@ class RetrievalPipeline:
             rankings = await self._rerank(plan.tasks, rankings, diagnostics)
 
         chunks = _take_turns(rankings)
+        if techniques.graph:
+            chunks = await self._add_graph_results(question, chunks, filters, diagnostics)
         if techniques.parent_context:
             chunks = keep_best_chunk_per_parent(chunks)
         chunks = chunks[: top_k or self._settings.final_top_k]
@@ -262,6 +279,32 @@ class RetrievalPipeline:
         if minimum is not None:
             scored = [chunk for chunk in scored if chunk.final_score >= minimum]
         return sorted(scored, key=lambda chunk: chunk.final_score, reverse=True)
+
+    async def _add_graph_results(
+        self,
+        question: str,
+        chunks: list[RetrievedChunk],
+        filters: SearchFilter,
+        diagnostics: Diagnostics,
+    ) -> list[RetrievedChunk]:
+        """Text and graph results take turns.
+
+        They are not reranked together: a section that matters because of a relation often
+        does not resemble the question, so the cross-encoder would drop exactly that one.
+        """
+        if self._graph is None:
+            # "advanced" uses whatever is available, but "graph" makes no sense without it.
+            if diagnostics.strategy is RetrievalStrategy.GRAPH:
+                diagnostics.warnings.append("The knowledge graph is switched off.")
+            return chunks
+        try:
+            with diagnostics.measure("graph"):
+                found = await self._graph.retrieve(question, chunks, filters=filters)
+        except AppError as error:
+            diagnostics.warnings.append(f"The graph was not searched. {error.message}")
+            return chunks
+        diagnostics.graph_section_count = len(found)
+        return _take_turns([chunks, found])
 
 
 def _best_scores(

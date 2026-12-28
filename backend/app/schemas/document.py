@@ -6,7 +6,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict
 
-from app.models.document import DocumentStatus
+from app.models.document import DocumentStatus, GraphStatus
 
 
 class DocumentResponse(BaseModel):
@@ -22,6 +22,9 @@ class DocumentResponse(BaseModel):
     error_message: str | None
     chunk_count: int
     file_metadata: dict[str, Any]
+    graph_status: GraphStatus
+    graph_error: str | None
+    graph_fact_count: int
     created_at: datetime
 
 

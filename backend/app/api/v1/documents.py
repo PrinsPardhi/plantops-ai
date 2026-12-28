@@ -5,7 +5,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks, Query, UploadFile, status
 
-from app.dependencies.services import DocumentServiceDep, IngestionPipelineDep
+from app.dependencies.services import DocumentServiceDep, IngestionPipelineDep, ResourcesDep
 from app.dependencies.settings import SettingsDep
 from app.schemas.document import DocumentListResponse, DocumentResponse
 
@@ -42,6 +42,20 @@ async def list_documents(
 @router.get("/{document_id}")
 async def read_document(document_id: UUID, service: DocumentServiceDep) -> DocumentResponse:
     return DocumentResponse.model_validate(await service.get(document_id))
+
+
+@router.post("/{document_id}/graph", status_code=status.HTTP_202_ACCEPTED)
+async def rebuild_graph(
+    document_id: UUID,
+    service: DocumentServiceDep,
+    resources: ResourcesDep,
+    background_tasks: BackgroundTasks,
+) -> DocumentResponse:
+    """Build the knowledge graph of a document again, for example after an error."""
+    document = await service.start_graph_rebuild(document_id)
+    if resources.graph_indexer:
+        background_tasks.add_task(resources.graph_indexer.run, document.id)
+    return DocumentResponse.model_validate(document)
 
 
 @router.delete("/{document_id}", status_code=status.HTTP_204_NO_CONTENT)

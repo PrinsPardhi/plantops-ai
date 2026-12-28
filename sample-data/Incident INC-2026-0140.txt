@@ -1,0 +1,5 @@
+SAMPLE DATA - Fictional document created for testing PlantOps AI.
+
+Incident report INC-2026-0140. Machine: EL-6, Hall 1. Date: 9 September 2026, 03:30.
+
+The surface of the parts became dull and the mould temperature varied by 12 degrees. The night shift stopped production after 85 rejected parts. The cause was unknown when this report was written.

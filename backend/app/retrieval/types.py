@@ -12,6 +12,7 @@ class ScoreType(StrEnum):
     DENSE = "dense"
     SPARSE = "sparse"
     FUSION = "fusion"
+    GRAPH = "graph"
     RERANK = "rerank"
 
 
@@ -72,6 +73,8 @@ class RetrievedChunk:
     record: ChunkRecord
     scores: dict[ScoreType, float]
     parent_text: str | None = None
+    # Relations from the knowledge graph that are written in this section.
+    facts: tuple[str, ...] = ()
 
     @property
     def evidence(self) -> str:

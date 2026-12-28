@@ -1,0 +1,128 @@
+[
+  {
+    "marker": "Incident number: INC-2026-0127",
+    "entities": [{"type": "Plant", "name": "Hall 2", "section": 0}],
+    "relations": [
+      {
+        "source": {"type": "Machine", "name": "EL-8"}, "relation": "EXPERIENCED",
+        "target": {"type": "Incident", "name": "INC-2026-0127"}, "section": 0,
+        "quote": "Incident number: INC-2026-0127. Machine: EL-8, Hall 2.", "confidence": 0.98
+      },
+      {
+        "source": {"type": "Machine", "name": "EL-8"}, "relation": "LOCATED_IN",
+        "target": {"type": "Plant", "name": "Hall 2"}, "section": 0,
+        "quote": "Machine: EL-8, Hall 2.", "confidence": 0.97
+      },
+      {
+        "source": {"type": "Incident", "name": "INC-2026-0127"}, "relation": "RELATED_TO",
+        "target": {"type": "Component", "name": "coolant filter F-80"}, "section": 0,
+        "quote": "The cause of the overheating was the clogged coolant filter F-80", "confidence": 0.95
+      },
+      {
+        "source": {"type": "Incident", "name": "INC-2026-0127"}, "relation": "RELATED_TO",
+        "target": {"type": "Component", "name": "temperature sensor T-81"}, "section": 0,
+        "quote": "The temperature sensor T-81 was defective", "confidence": 0.9
+      }
+    ]
+  },
+  {
+    "marker": "Report number: MR-2026-0814",
+    "entities": [],
+    "relations": [
+      {
+        "source": {"type": "MaintenanceRecord", "name": "MR-2026-0814"}, "relation": "SERVICED",
+        "target": {"type": "Machine", "name": "EL-8"}, "section": 0,
+        "quote": "Reason for the visit: machine EL-8 stopped with a high temperature alarm", "confidence": 0.9
+      },
+      {
+        "source": {"type": "MaintenanceRecord", "name": "MR-2026-0814"}, "relation": "REPLACED",
+        "target": {"type": "Component", "name": "coolant filter F-80"}, "section": 0,
+        "quote": "Replaced coolant filter F-80.", "confidence": 0.95
+      },
+      {
+        "source": {"type": "Machine", "name": "EL-8"}, "relation": "HAS_COMPONENT",
+        "target": {"type": "Component", "name": "coolant pump P-802"}, "section": 0,
+        "quote": "The impeller of coolant pump P-802 was also worn", "confidence": 0.85
+      }
+    ]
+  },
+  {
+    "marker": "Incident report INC-2026-0093",
+    "entities": [],
+    "relations": [
+      {
+        "source": {"type": "Machine", "name": "machine EL-9"}, "relation": "EXPERIENCED",
+        "target": {"type": "Incident", "name": "INC-2026-0093"}, "section": 0,
+        "quote": "Incident report INC-2026-0093. Machine: EL-9, Hall 2.", "confidence": 0.98
+      },
+      {
+        "source": {"type": "Incident", "name": "INC-2026-0093"}, "relation": "RELATED_TO",
+        "target": {"type": "Component", "name": "coolant filter F-90"}, "section": 0,
+        "quote": "The coolant filter F-90 was blocked with fibres", "confidence": 0.95
+      },
+      {
+        "source": {"type": "Machine", "name": "EL-9"}, "relation": "LOCATED_IN",
+        "target": {"type": "Plant", "name": "Hall 2"}, "section": 0,
+        "quote": "Machine: EL-9, Hall 2.", "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "marker": "Incident report INC-2026-0140",
+    "entities": [],
+    "relations": [
+      {
+        "source": {"type": "Machine", "name": "EL-6"}, "relation": "EXPERIENCED",
+        "target": {"type": "Incident", "name": "INC-2026-0140"}, "section": 0,
+        "quote": "Incident report INC-2026-0140. Machine: EL-6, Hall 1.", "confidence": 0.98
+      }
+    ]
+  },
+  {
+    "marker": "Maintenance record MR-2026-0911",
+    "entities": [],
+    "relations": [
+      {
+        "source": {"type": "MaintenanceRecord", "name": "MR-2026-0911"}, "relation": "RESOLVED",
+        "target": {"type": "Incident", "name": "INC-2026-0140"}, "section": 0,
+        "quote": "Maintenance record MR-2026-0911 for INC-2026-0140.", "confidence": 0.95
+      },
+      {
+        "source": {"type": "Incident", "name": "INC-2026-0140"}, "relation": "RELATED_TO",
+        "target": {"type": "Component", "name": "thermostatic valve TV-20"}, "section": 0,
+        "quote": "The thermostatic valve TV-20 was stuck", "confidence": 0.92
+      },
+      {
+        "source": {"type": "Technician", "name": "D. Muster"}, "relation": "PERFORMED",
+        "target": {"type": "MaintenanceRecord", "name": "MR-2026-0911"}, "section": 0,
+        "quote": "Carried out by D. Muster", "confidence": 0.9
+      }
+    ]
+  },
+  {
+    "marker": "Component register, Halls 1 to 3",
+    "entities": [],
+    "relations": [
+      {
+        "source": {"type": "Machine", "name": "EL-6"}, "relation": "HAS_COMPONENT",
+        "target": {"type": "Component", "name": "TV-20"}, "section": 0,
+        "quote": "TV-20: fitted to EL-6, EL-10 and EL-12.", "confidence": 0.97
+      },
+      {
+        "source": {"type": "Machine", "name": "EL-10"}, "relation": "HAS_COMPONENT",
+        "target": {"type": "Component", "name": "TV-20"}, "section": 0,
+        "quote": "TV-20: fitted to EL-6, EL-10 and EL-12.", "confidence": 0.97
+      },
+      {
+        "source": {"type": "Machine", "name": "EL-12"}, "relation": "HAS_COMPONENT",
+        "target": {"type": "Component", "name": "TV-20"}, "section": 0,
+        "quote": "TV-20: fitted to EL-6, EL-10 and EL-12.", "confidence": 0.97
+      },
+      {
+        "source": {"type": "Machine", "name": "EL-3"}, "relation": "HAS_COMPONENT",
+        "target": {"type": "Component", "name": "TV-31"}, "section": 0,
+        "quote": "TV-31: fitted to EL-3 and EL-4.", "confidence": 0.97
+      }
+    ]
+  }
+]

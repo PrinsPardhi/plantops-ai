@@ -8,6 +8,7 @@ from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import URL
 
+from app.config.graph import GraphSettings
 from app.config.retrieval import RetrievalSettings
 
 # settings.py -> config -> app -> backend -> plantops-ai
@@ -36,7 +37,7 @@ class Settings(BaseSettings):
 
     # Application
     app_name: str = "PlantOps AI"
-    app_version: str = "0.3.0"
+    app_version: str = "0.4.0"
     environment: Literal["development", "test", "production"] = "development"
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
     api_v1_prefix: str = "/api/v1"
@@ -57,6 +58,11 @@ class Settings(BaseSettings):
     # Qdrant. ":memory:" runs it inside the backend process, without saving anything.
     qdrant_url: str = "http://localhost:6333"
     qdrant_collection: str = "plantops"
+
+    # Neo4j
+    neo4j_url: str = "bolt://localhost:7687"
+    neo4j_user: str = "neo4j"
+    neo4j_password: SecretStr = Field(SecretStr(""), validation_alias="NEO4J_PASSWORD")
 
     # AI providers. Adding a provider means extending these lists and app/ai/factory.py.
     llm_provider: Literal["deepinfra"] = "deepinfra"
@@ -85,6 +91,7 @@ class Settings(BaseSettings):
     chunk_context: Literal["template", "model"] = "template"
 
     retrieval: RetrievalSettings = RetrievalSettings()
+    graph: GraphSettings = GraphSettings()
 
     @property
     def embedding_model(self) -> str:

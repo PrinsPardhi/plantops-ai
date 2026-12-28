@@ -1,0 +1,7 @@
+SAMPLE DATA - Fictional document created for testing PlantOps AI.
+
+Maintenance record MR-2026-0911 for INC-2026-0140. Date: 11 September 2026.
+
+The thermostatic valve TV-20 was stuck in a half open position and could not be repaired. A new valve was fitted and calibrated.
+
+Carried out by D. Muster in 2 hours.

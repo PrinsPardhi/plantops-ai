@@ -6,7 +6,7 @@ from uuid import UUID
 from sqlalchemy import Select, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.document import Document, DocumentStatus
+from app.models.document import Document, DocumentStatus, GraphStatus
 
 
 class DocumentRepository:
@@ -52,4 +52,9 @@ async def fail_unfinished_documents(session: AsyncSession, message: str) -> None
         update(Document)
         .where(Document.status.in_([DocumentStatus.PENDING, DocumentStatus.PROCESSING]))
         .values(status=DocumentStatus.FAILED, error_message=message)
+    )
+    await session.execute(
+        update(Document)
+        .where(Document.graph_status == GraphStatus.PROCESSING)
+        .values(graph_status=GraphStatus.FAILED, graph_error=message)
     )

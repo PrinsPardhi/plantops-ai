@@ -16,6 +16,7 @@ class RetrievalStrategy(StrEnum):
     SPARSE = "sparse"
     HYBRID = "hybrid"
     HYBRID_RERANK = "hybrid_rerank"
+    GRAPH = "graph"
     ADVANCED = "advanced"
 
 

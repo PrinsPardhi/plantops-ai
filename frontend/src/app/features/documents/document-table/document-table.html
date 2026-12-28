@@ -6,6 +6,7 @@
         <th scope="col">Status</th>
         <th scope="col" class="number">Size</th>
         <th scope="col" class="number">Chunks</th>
+        <th scope="col" class="number">Graph facts</th>
         <th scope="col">Uploaded</th>
         <th scope="col"><span class="visually-hidden">Actions</span></th>
       </tr>
@@ -18,6 +19,9 @@
             @if (document.error_message; as reason) {
               <p class="reason">{{ reason }}</p>
             }
+            @if (document.graph_error; as reason) {
+              <p class="reason">Knowledge graph: {{ reason }}</p>
+            }
           </td>
           <td>
             <span class="status" [class]="document.status">
@@ -26,6 +30,22 @@
           </td>
           <td class="number">{{ document.size_bytes | fileSize }}</td>
           <td class="number">{{ document.chunk_count }}</td>
+          <td class="number">
+            @switch (document.graph_status) {
+              @case ('ready') {
+                {{ document.graph_fact_count }}
+              }
+              @case ('processing') {
+                Building…
+              }
+              @case ('failed') {
+                Failed
+              }
+              @default {
+                –
+              }
+            }
+          </td>
           <td class="date">{{ document.created_at | date: 'medium' }}</td>
           <td class="actions">
             @if (confirmingId() === document.id) {

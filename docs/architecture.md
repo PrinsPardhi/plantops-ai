@@ -6,6 +6,7 @@ responsibilities. This keeps development simple while leaving room to separate m
 ```
 Browser (Angular) --> FastAPI --> PostgreSQL   documents, their status and their sections
                               --> Qdrant       text chunks in a dense and a sparse index
+                              --> Neo4j        machines, components, incidents and their relations
                               --> DeepInfra    embeddings, answers and query planning
                               --> reranker     runs inside the backend process
 ```
@@ -35,6 +36,9 @@ upload --> validate --> save as "pending" --> response to the browser
 
 `ingestion/pipeline.py` runs steps 3 to 6. If one fails, it removes partial chunks and saves the
 reason, which the documents page shows.
+
+Afterwards, `graph/indexer.py` adds the facts of the document to the knowledge graph. See
+[Knowledge graph](graph.md).
 
 ### Answering a question
 
@@ -74,6 +78,7 @@ replaces the streamed text. Errors need their own event because status 200 has a
 | `services/` | Business logic: managing documents and answering questions | `api/` |
 | `ingestion/` | Turns a file into indexed chunks | `api/`, `services/` |
 | `retrieval/` | Finds chunks. Only `chunk_collection.py` knows Qdrant | `services/`, `ingestion/` |
+| `graph/` | Extracts facts, checks them and follows their relations. Only `repository.py` contains Cypher | `ingestion/`, `retrieval/`, `services/` |
 | `evaluation/` | Measures retrieval quality with a fixed set of questions | Run by hand |
 | `rag/` | Prompt and citation rules | `services/` |
 | `ai/` | AI providers. The only module that knows DeepInfra | `ingestion/`, `retrieval/`, `services/` |
@@ -149,6 +154,11 @@ by it. **Sign-in is still missing**, so everyone shares the tenant `default`. Wh
 
 | Decision | Reason |
 | --- | --- |
+| Neo4j 5.26 instead of the newest version | Long-term support release |
+| The graph returns document sections, not bare facts | Every answer can still cite and show its source |
+| Facts are only saved with an exact quote | Prevents the model from inventing relations unnoticed |
+| Text and graph results are not reranked together | A connected section often does not resemble the question, so the reranker would drop it |
+| A failed graph does not fail the document | Text search still works, and the graph can be built again |
 | DeepInfra also provides the embeddings | It has an embeddings endpoint. A local model is available as an alternative |
 | BM25 vectors are stored in Qdrant | No separate search server, and the same filters as the dense index. Our own code calculates the word weights |
 | `fastembed` runs the reranker | It uses ONNX instead of PyTorch, which would need several hundred MB more |

@@ -79,6 +79,7 @@ async def index_documents(resources: Resources, dataset: Dataset) -> dict[str, s
             session,
             tenant_id=TENANT,
             search_index=resources.search_index,
+            graph=None,
             max_upload_bytes=1_000_000,
         )
         for item in dataset.documents:
@@ -159,6 +160,8 @@ async def main(provider: Literal["local", "deepinfra"], details: Path | None) ->
         # Measures the order of the results. A minimum similarity would need its own tuning.
         settings.retrieval.dense_score_threshold = -1
         settings.retrieval.reranker_min_score = None
+        # The dataset has no graph: extracting one needs a language model.
+        settings.graph.enabled = False
         resources = create_resources(settings)
         try:
             benchmark_ids = await index_documents(resources, dataset)
@@ -192,12 +195,10 @@ def _print_row(cells: list[str]) -> None:
 
 
 def _choose_strategies(settings: Settings) -> list[RetrievalStrategy]:
-    has_language_model = bool(settings.deepinfra_api_key and settings.deepinfra_model)
-    return [
-        strategy
-        for strategy in RetrievalStrategy
-        if has_language_model or strategy is not RetrievalStrategy.ADVANCED
-    ]
+    skipped = {RetrievalStrategy.GRAPH}
+    if not (settings.deepinfra_api_key and settings.deepinfra_model):
+        skipped.add(RetrievalStrategy.ADVANCED)
+    return [strategy for strategy in RetrievalStrategy if strategy not in skipped]
 
 
 def _save_details(path: Path, results: dict[RetrievalStrategy, list[Measurement]]) -> None:

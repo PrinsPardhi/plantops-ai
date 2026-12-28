@@ -8,8 +8,9 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AppError
+from app.graph.repository import GraphRepository, GraphUnavailableError
 from app.ingestion.validation import clean_file_name, validate_file
-from app.models.document import Document, DocumentStatus
+from app.models.document import Document, DocumentStatus, GraphStatus
 from app.repositories.document_repository import DocumentRepository, fail_unfinished_documents
 from app.repositories.section_repository import SectionRepository
 from app.retrieval.search_index import SearchIndex
@@ -22,6 +23,7 @@ class DocumentService:
         *,
         tenant_id: str,
         search_index: SearchIndex,
+        graph: GraphRepository | None,
         max_upload_bytes: int,
     ) -> None:
         self._session = session
@@ -29,6 +31,7 @@ class DocumentService:
         self._documents = DocumentRepository(session, tenant_id)
         self._sections = SectionRepository(session)
         self._search_index = search_index
+        self._graph = graph
         self._max_upload_bytes = max_upload_bytes
 
     async def register_upload(self, raw_file_name: str | None, content: bytes) -> Document:
@@ -78,15 +81,43 @@ class DocumentService:
             )
         return document
 
+    async def start_graph_rebuild(self, document_id: UUID) -> Document:
+        """Check that the graph may be built again. GraphIndexer does the slow work."""
+        document = await self.get(document_id)
+        if self._graph is None:
+            raise AppError(
+                "The knowledge graph is switched off.", code="graph_disabled", status_code=503
+            )
+        if (
+            document.status != DocumentStatus.READY
+            or document.graph_status == GraphStatus.PROCESSING
+        ):
+            raise AppError(
+                "The document is still being processed.",
+                code="document_processing",
+                status_code=409,
+            )
+        document.graph_status = GraphStatus.PROCESSING
+        await self._session.commit()
+        return document
+
     async def delete(self, document_id: UUID) -> None:
         document = await self.get(document_id)
-        if document.status in (DocumentStatus.PENDING, DocumentStatus.PROCESSING):
+        if (
+            document.status in (DocumentStatus.PENDING, DocumentStatus.PROCESSING)
+            or document.graph_status == GraphStatus.PROCESSING
+        ):
             raise AppError(
                 "The document is still being processed. Delete it when processing has finished.",
                 code="document_processing",
                 status_code=409,
             )
-        # Chunks go first: if this fails, the document stays visible and can be deleted again.
+        # Indexes go first: if this fails, the document stays visible and can be deleted again.
+        if document.graph_status == GraphStatus.READY:
+            if self._graph is None:
+                # Its facts would stay in Neo4j and come back when the graph is switched on.
+                raise GraphUnavailableError
+            await self._graph.delete_document(self._tenant_id, document_id)
         await self._search_index.delete_document(self._tenant_id, document_id)
         await self._sections.delete_for_document(document_id)
         await self._documents.delete(document)

@@ -1,7 +1,8 @@
 import { ErrorDetail } from '../../core/api/api-error';
 
 /** Mirrors RetrievalStrategy in backend/app/config/retrieval.py. */
-export type RetrievalStrategy = 'dense' | 'sparse' | 'hybrid' | 'hybrid_rerank' | 'advanced';
+export type RetrievalStrategy =
+  'dense' | 'sparse' | 'hybrid' | 'hybrid_rerank' | 'graph' | 'advanced';
 
 /** These types mirror backend/app/schemas/chat.py. */
 export interface ChatRequest {
@@ -19,7 +20,7 @@ export interface Citation {
   readonly chunk_index: number;
   readonly score: number;
   /** Only scores of the same type can be compared. */
-  readonly score_type: 'dense' | 'sparse' | 'fusion' | 'rerank';
+  readonly score_type: 'dense' | 'sparse' | 'fusion' | 'graph' | 'rerank';
   readonly excerpt: string;
 }
 

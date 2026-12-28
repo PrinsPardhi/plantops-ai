@@ -23,8 +23,9 @@ $groups = @{
     }
     Compose = {
         param($root)
-        # .env.example has no password, so provide a throwaway value for validation.
+        # .env.example has no passwords, so provide throwaway values for validation.
         $env:POSTGRES_PASSWORD = 'validation-only'
+        $env:NEO4J_PASSWORD = 'validation-only'
         docker compose --env-file "$root\.env.example" -f "$root\infrastructure\docker\docker-compose.yml" config --quiet
         if ($LASTEXITCODE) { throw 'Compose file is invalid' }
     }

@@ -1,0 +1,7 @@
+SAMPLE DATA - Fictional document created for testing PlantOps AI.
+
+Component register, Halls 1 to 3. Status: 1 October 2026.
+
+TV-20: fitted to EL-6, EL-10 and EL-12.
+TV-31: fitted to EL-3 and EL-4.
+HX-7: fitted to EL-1, EL-2 and EL-5.

@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 
+from neo4j import AsyncDriver, AsyncGraphDatabase
 from qdrant_client import AsyncQdrantClient
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
@@ -13,6 +14,10 @@ from sqlalchemy.ext.asyncio import (
 from app.ai.factory import create_chat_provider, create_embedding_provider
 from app.ai.interfaces import ChatProvider, EmbeddingProvider
 from app.config.settings import Settings
+from app.graph.extraction import GraphExtractor
+from app.graph.indexer import GraphIndexer
+from app.graph.repository import GraphRepository
+from app.graph.retriever import GraphRetriever
 from app.ingestion.contextualization import (
     Contextualizer,
     ModelContextualizer,
@@ -34,13 +39,18 @@ class Resources:
     engine: AsyncEngine
     session_factory: async_sessionmaker[AsyncSession]
     qdrant: AsyncQdrantClient
+    neo4j: AsyncDriver
     chat: ChatProvider
     search_index: SearchIndex
     ingestion: IngestionPipeline
     retrieval: RetrievalPipeline
+    # None if the knowledge graph is switched off.
+    graph: GraphRepository | None
+    graph_indexer: GraphIndexer | None
 
     async def close(self) -> None:
         await self.qdrant.close()
+        await self.neo4j.close()
         await self.engine.dispose()
 
 
@@ -79,16 +89,43 @@ def create_resources(
     )
     search_index = SearchIndex(dense=dense, sparse=sparse)
 
+    neo4j = AsyncGraphDatabase.driver(
+        settings.neo4j_url,
+        auth=(settings.neo4j_user, settings.neo4j_password.get_secret_value()),
+        connection_timeout=5,
+        # The driver would otherwise retry for 30 seconds while the user is waiting.
+        max_transaction_retry_time=5,
+    )
+    graph: GraphRepository | None = None
+    graph_indexer: GraphIndexer | None = None
+    graph_retriever: GraphRetriever | None = None
+    if settings.graph.enabled:
+        graph = GraphRepository(neo4j, timeout_seconds=settings.graph.query_timeout_seconds)
+        graph_indexer = GraphIndexer(
+            session_factory=session_factory,
+            extractor=GraphExtractor(
+                chat,
+                batch_size=settings.graph.extraction_batch_size,
+                min_confidence=settings.graph.min_confidence,
+            ),
+            repository=graph,
+        )
+        graph_retriever = GraphRetriever(graph, session_factory, settings.graph)
+
     return Resources(
         engine=engine,
         session_factory=session_factory,
         qdrant=qdrant,
+        neo4j=neo4j,
         chat=chat,
+        graph=graph,
+        graph_indexer=graph_indexer,
         search_index=search_index,
         ingestion=IngestionPipeline(
             session_factory=session_factory,
             search_index=search_index,
             contextualizer=_create_contextualizer(settings, chat),
+            graph_indexer=graph_indexer,
             parent_size=options.parent_context_size,
             chunk_size=settings.chunk_size,
             chunk_overlap=settings.chunk_overlap,
@@ -102,6 +139,7 @@ def create_resources(
                 options.reranker_model, cache_folder=settings.model_cache_folder
             ),
             parent_context=ParentContextLoader(session_factory),
+            graph=graph_retriever,
             settings=options,
         ),
     )

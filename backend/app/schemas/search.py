@@ -31,6 +31,8 @@ class SearchHit(BaseModel):
     text: str
     context: str
     parent_text: str | None
+    # Relations from the knowledge graph, such as "EL-8 EXPERIENCED INC-2026-0127".
+    facts: list[str]
 
 
 class StageTiming(BaseModel):
@@ -49,6 +51,7 @@ class SearchDiagnostics(BaseModel):
     question_type: QuestionType
     queries: list[str]
     candidate_count: int
+    graph_section_count: int
     stages: list[StageTiming]
     warnings: list[str]
 

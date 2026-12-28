@@ -9,6 +9,7 @@ question
   -> search        dense and sparse, at the same time                   dense.py, sparse.py
   -> fuse          Reciprocal Rank Fusion                               fusion.py
   -> rerank        a cross-encoder judges each candidate                reranker.py
+  -> graph         add sections that are connected to the results      ../graph/retriever.py
   -> expand        replace small chunks with their parent section       parent_context.py
   -> final context
 ```
@@ -16,13 +17,16 @@ question
 `pipeline.py` connects the steps, and `select_techniques` shows which strategy uses which step. All
 settings are in `config/retrieval.py`.
 
-| Strategy | Plan | Dense | Sparse | Fuse | Rerank | Expand |
-| --- | --- | --- | --- | --- | --- | --- |
-| `dense` | | x | | | | |
-| `sparse` | | | x | | | |
-| `hybrid` | | x | x | x | | |
-| `hybrid_rerank` | | x | x | x | x | |
-| `advanced` | x | x | x | x | x | x |
+| Strategy | Plan | Dense | Sparse | Fuse | Rerank | Graph | Expand |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `dense` | | x | | | | | |
+| `sparse` | | | x | | | | |
+| `hybrid` | | x | x | x | | | |
+| `hybrid_rerank` | | x | x | x | x | | |
+| `graph` | | x | x | x | x | x | x |
+| `advanced` | x | x | x | x | x | x | x |
+
+[Knowledge graph](graph.md) explains the graph step.
 
 ## Example
 

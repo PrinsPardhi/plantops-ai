@@ -8,7 +8,7 @@ def test_health_reports_running_service(client: TestClient) -> None:
     assert response.json() == {
         "status": "ok",
         "service": "PlantOps AI",
-        "version": "0.3.0",
+        "version": "0.4.0",
         "environment": "test",
     }
 

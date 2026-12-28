@@ -136,6 +136,7 @@ OVERHEATING_INCIDENT: list[Section] = [
     ),
     (
         "Contributing factors",
+        "The cause of the overheating was the clogged coolant filter F-80. "
         "The operator had not been trained to respond to temperature warnings. The automatic "
         "stop had been disabled during a software update in July 2026 and was not enabled again.",
     ),
@@ -147,6 +148,33 @@ OVERHEATING_INCIDENT: list[Section] = [
         "3. Test the automatic stop after every software update.",
     ),
 ]
+
+# No single one of the next three documents says which machines share the faulty component.
+TEXT_DOCUMENTS = {
+    "Incident INC-2026-0093.txt": (
+        "Incident report INC-2026-0093. Machine: EL-9, Hall 2. Date: 2 July 2026, 11:05.\n\n"
+        "The machine stopped with a high temperature alarm at 65 degrees Celsius. The coolant "
+        "filter F-90 was blocked with fibres, so the coolant flow was too low.\n\n"
+        "Consequences: 5 hours out of service. The filter was replaced. Nobody was injured."
+    ),
+    "Incident INC-2026-0140.txt": (
+        "Incident report INC-2026-0140. Machine: EL-6, Hall 1. Date: 9 September 2026, 03:30."
+        "\n\nThe surface of the parts became dull and the mould temperature varied by 12 degrees. "
+        "The night shift stopped production after 85 rejected parts. The cause was unknown when "
+        "this report was written."
+    ),
+    "Maintenance record MR-2026-0911.txt": (
+        "Maintenance record MR-2026-0911 for INC-2026-0140. Date: 11 September 2026.\n\n"
+        "The thermostatic valve TV-20 was stuck in a half open position and could not be "
+        "repaired. A new valve was fitted and calibrated.\n\nCarried out by D. Muster in 2 hours."
+    ),
+    "Component register.txt": (
+        "Component register, Halls 1 to 3. Status: 1 October 2026.\n\n"
+        "TV-20: fitted to EL-6, EL-10 and EL-12.\n"
+        "TV-31: fitted to EL-3 and EL-4.\n"
+        "HX-7: fitted to EL-1, EL-2 and EL-5."
+    ),
+}
 
 PRODUCTION_HEADER = [
     "Month",
@@ -244,7 +272,10 @@ def main() -> None:
         OVERHEATING_INCIDENT,
     )
     write_xlsx(OUTPUT_FOLDER / "Production performance report.xlsx")
-    print(f"Created 5 sample documents in {OUTPUT_FOLDER}")
+    for name, text in TEXT_DOCUMENTS.items():
+        content = f"{NOTICE}\n\n{text}\n"
+        (OUTPUT_FOLDER / name).write_text(content, encoding="utf-8", newline="\n")
+    print(f"Created {5 + len(TEXT_DOCUMENTS)} sample documents in {OUTPUT_FOLDER}")
 
 
 if __name__ == "__main__":

@@ -13,6 +13,7 @@ from fastapi.testclient import TestClient
 from fpdf import FPDF
 from sqlalchemy import create_engine
 
+from app.config.graph import GraphSettings
 from app.config.retrieval import RetrievalSettings
 from app.config.settings import PROJECT_ROOT, Settings
 from app.core.resources import Resources, create_resources
@@ -34,6 +35,8 @@ def settings(tmp_path: Path) -> Settings:
         qdrant_url=":memory:",
         # Word counts give lower scores than a real embedding model.
         retrieval=RetrievalSettings(dense_score_threshold=0.15),
+        # Only the tests in test_graph_neo4j.py switch it on: they need a real Neo4j.
+        graph=GraphSettings(enabled=False),
     )
 
 

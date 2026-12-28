@@ -4,6 +4,7 @@ Small chunks match a question precisely, but may leave out the sentence that exp
 """
 
 from dataclasses import replace
+from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -26,8 +27,13 @@ class ParentContextLoader:
 
 def keep_best_chunk_per_parent(chunks: list[RetrievedChunk]) -> list[RetrievedChunk]:
     """Otherwise the model would read the same section several times."""
-    best: dict[object, RetrievedChunk] = {}
+    best: dict[UUID, RetrievedChunk] = {}
     for chunk in chunks:
         # The list is sorted, so the first chunk of a parent is its best one.
-        best.setdefault(chunk.record.parent_id, chunk)
+        known = best.setdefault(chunk.record.parent_id, chunk)
+        if chunk.facts and not known.facts:
+            # The text search and the graph found the same section.
+            best[chunk.record.parent_id] = replace(
+                known, facts=chunk.facts, scores=chunk.scores | known.scores
+            )
     return list(best.values())

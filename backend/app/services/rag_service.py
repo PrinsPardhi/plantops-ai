@@ -131,6 +131,7 @@ def _to_search_hit(chunk: RetrievedChunk) -> SearchHit:
         text=record.text,
         context=record.context,
         parent_text=chunk.parent_text,
+        facts=list(chunk.facts),
     )
 
 

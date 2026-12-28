@@ -1,0 +1,7 @@
+SAMPLE DATA - Fictional document created for testing PlantOps AI.
+
+Incident report INC-2026-0093. Machine: EL-9, Hall 2. Date: 2 July 2026, 11:05.
+
+The machine stopped with a high temperature alarm at 65 degrees Celsius. The coolant filter F-90 was blocked with fibres, so the coolant flow was too low.
+
+Consequences: 5 hours out of service. The filter was replaced. Nobody was injured.
