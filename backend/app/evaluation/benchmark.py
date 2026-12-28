@@ -85,7 +85,7 @@ async def index_documents(resources: Resources, dataset: Dataset) -> dict[str, s
         for item in dataset.documents:
             content = item.text.encode()
             document = await service.register_upload(item.file_name, content)
-            await resources.ingestion.run(document.id, content)
+            await resources.jobs.process_document(document.id)
             benchmark_ids[str(document.id)] = item.id
     async with resources.session_factory() as session:
         for document_id in benchmark_ids:

@@ -29,6 +29,18 @@ class AppError(Exception):
         self.status_code = status_code
 
 
+class RetryLaterError(Exception):
+    """A background job failed for a temporary reason and should run again."""
+
+
+def is_temporary(error: Exception) -> bool:
+    """True if the same work can succeed later. A damaged file, for example, stays damaged."""
+    if isinstance(error, AppError):
+        return error.status_code >= 500
+    # TimeoutError and ConnectionError are OSErrors.
+    return isinstance(error, (OSError, OperationalError, InterfaceError))
+
+
 def build_error_response(
     status_code: int,
     code: str,

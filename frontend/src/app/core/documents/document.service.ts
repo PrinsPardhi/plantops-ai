@@ -31,6 +31,11 @@ export class DocumentService {
     return this.api.post<PlantDocument>('/documents/upload', form);
   }
 
+  /** Processes a failed document again. */
+  retry(id: string): Observable<PlantDocument> {
+    return this.api.post<PlantDocument>(`/documents/${id}/retry`, {});
+  }
+
   delete(id: string): Observable<void> {
     return this.api.delete(`/documents/${id}`);
   }

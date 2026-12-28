@@ -22,7 +22,7 @@ services:
       retries: 5
       start_period: 10s
 
-  redis: # Cache and, later, the Celery job queue
+  redis: # Job queue for document processing (Celery)
     image: redis:8-alpine
     restart: unless-stopped
     command: ["redis-server", "--appendonly", "yes"]

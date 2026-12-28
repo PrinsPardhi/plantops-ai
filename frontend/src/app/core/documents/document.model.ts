@@ -1,4 +1,4 @@
-export type DocumentStatus = 'pending' | 'processing' | 'ready' | 'failed';
+export type DocumentStatus = 'pending' | 'processing' | 'ready' | 'failed' | 'superseded';
 
 /** The knowledge graph is built after the text. "none" means that it is switched off. */
 export type GraphStatus = 'none' | 'processing' | 'ready' | 'failed';
@@ -9,6 +9,8 @@ export interface PlantDocument {
   readonly file_name: string;
   readonly file_type: string;
   readonly size_bytes: number;
+  /** Counts the uploads of different files with the same name. */
+  readonly version: number;
   readonly status: DocumentStatus;
   readonly error_message: string | null;
   readonly chunk_count: number;

@@ -16,6 +16,9 @@
         <tr>
           <td class="name">
             {{ document.file_name }}
+            @if (document.version > 1) {
+              <span class="version">Version {{ document.version }}</span>
+            }
             @if (document.error_message; as reason) {
               <p class="reason">{{ reason }}</p>
             }
@@ -53,7 +56,17 @@
                 Confirm delete
               </button>
               <button type="button" (click)="confirmingId.set(null)">Cancel</button>
-            } @else if (canDelete()) {
+            } @else if (canManage()) {
+              @if (document.status === 'failed') {
+                <button
+                  type="button"
+                  class="retry"
+                  [attr.aria-label]="'Process ' + document.file_name + ' again'"
+                  (click)="retried.emit(document)"
+                >
+                  Try again
+                </button>
+              }
               <button
                 type="button"
                 [attr.aria-label]="'Delete ' + document.file_name"

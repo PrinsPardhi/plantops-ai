@@ -16,8 +16,9 @@
     <app-document-table
       [documents]="list.items"
       [total]="list.total"
-      [canDelete]="canManage()"
+      [canManage]="canManage()"
       (deleted)="delete($event)"
+      (retried)="retry($event)"
     />
   } @else {
     <app-empty-state

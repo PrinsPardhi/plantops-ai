@@ -7,14 +7,14 @@ from collections.abc import Callable
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import Depends
+from fastapi import BackgroundTasks, Depends
 
 from app.agents.state import AgentContext
 from app.auth.permissions import Permission
 from app.dependencies.auth import CurrentUserDep
 from app.dependencies.resources import ResourcesDep, SessionDep
 from app.dependencies.settings import SettingsDep
-from app.ingestion.pipeline import IngestionPipeline
+from app.jobs.queue import CeleryQueue, InlineQueue, JobQueue
 from app.services.agent_service import AgentService
 from app.services.document_service import DocumentService
 from app.services.graph_service import GraphService
@@ -46,11 +46,14 @@ def get_document_service(
         search_index=resources.search_index,
         graph=resources.graph,
         max_upload_bytes=settings.max_upload_bytes,
+        job_timeout_seconds=settings.queue.job_timeout_seconds,
     )
 
 
-def get_ingestion_pipeline(resources: ResourcesDep) -> IngestionPipeline:
-    return resources.ingestion
+def get_job_queue(resources: ResourcesDep, background_tasks: BackgroundTasks) -> JobQueue:
+    if resources.celery:
+        return CeleryQueue(resources.celery)
+    return InlineQueue(background_tasks, resources.jobs)
 
 
 def get_rag_service(resources: ResourcesDep, tenant_id: TenantIdDep) -> RagService:
@@ -101,5 +104,5 @@ AgentServiceFactoryDep = Annotated[AgentServiceFactory, Depends(get_agent_servic
 UserServiceDep = Annotated[UserService, Depends(get_user_service)]
 GraphServiceDep = Annotated[GraphService, Depends(get_graph_service)]
 DocumentServiceDep = Annotated[DocumentService, Depends(get_document_service)]
-IngestionPipelineDep = Annotated[IngestionPipeline, Depends(get_ingestion_pipeline)]
+JobQueueDep = Annotated[JobQueue, Depends(get_job_queue)]
 RagServiceDep = Annotated[RagService, Depends(get_rag_service)]

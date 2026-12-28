@@ -81,7 +81,7 @@ async def index_sample_data(resources: Resources, tenant_id: str) -> list[Docume
         for path in sorted(SAMPLE_DATA.iterdir()):
             content = path.read_bytes()
             document = await service.register_upload(path.name, content)
-            await resources.ingestion.run(document.id, content)
+            await resources.jobs.process_document(document.id)
             await session.refresh(document)
             documents.append(document)
     return documents

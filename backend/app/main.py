@@ -29,7 +29,9 @@ def create_app(settings: Settings | None = None, resources: Resources | None = N
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         """Code before ``yield`` runs at startup, code after it at shutdown."""
         app.state.resources = resources or create_resources(resolved)
-        await _clean_up_after_restart(app.state.resources)
+        if resolved.queue.mode == "inline":
+            # Jobs in this process did not survive the restart. A Celery worker is independent.
+            await _clean_up_after_restart(app.state.resources)
         async with mcp_servers.run():
             yield
         await app.state.resources.close()

@@ -19,6 +19,9 @@ langgraph==1.3.6                  # Runs the agents as a graph of steps
 langgraph-checkpoint-postgres==3.3.0  # Saves unfinished runs in PostgreSQL
 psycopg[binary]==3.3.11           # PostgreSQL driver that the line above needs
 
+# Background jobs
+celery[redis]==5.7.0              # Job queue in Redis, and the worker process
+
 # Tools
 mcp==2.4.1                        # Official MCP SDK: offers and calls tools
 

@@ -19,6 +19,8 @@ class DocumentStatus(StrEnum):
     PROCESSING = "processing"
     READY = "ready"
     FAILED = "failed"
+    # A newer version of the file is ready. This one can be read, but is no longer searched.
+    SUPERSEDED = "superseded"
 
 
 class GraphStatus(StrEnum):
@@ -41,7 +43,13 @@ class Document(Base):
     file_type: Mapped[str] = mapped_column(String(20))
     size_bytes: Mapped[int]
     sha256: Mapped[str] = mapped_column(String(64))
+    # Counts the uploads of different files with the same name.
+    version: Mapped[int] = mapped_column(default=1)
     status: Mapped[str] = mapped_column(String(20), default=DocumentStatus.PENDING)
+    # Shows whether a job is still running or was lost.
+    status_changed_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
     error_message: Mapped[str | None] = mapped_column(Text)
     chunk_count: Mapped[int] = mapped_column(default=0)
     # Details found in the file, such as title and page count. They differ per file type.

@@ -34,6 +34,13 @@ th {
   overflow-wrap: anywhere;
 }
 
+.version {
+  margin-left: 6px;
+  color: var(--color-text-muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+
 .reason {
   color: var(--color-error);
   font-weight: 400;
@@ -78,6 +85,10 @@ button {
   &:disabled {
     opacity: 0.5;
     cursor: default;
+  }
+
+  &.retry {
+    margin-right: 8px;
   }
 
   &.danger {

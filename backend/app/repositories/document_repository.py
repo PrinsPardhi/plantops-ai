@@ -1,9 +1,10 @@
 """Database queries for documents. Callers decide when to commit."""
 
 from collections.abc import Sequence
+from datetime import UTC, datetime
 from uuid import UUID
 
-from sqlalchemy import Select, func, select, update
+from sqlalchemy import Select, and_, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.document import Document, DocumentStatus, GraphStatus
@@ -24,6 +25,13 @@ class DocumentRepository:
 
     async def get_by_hash(self, sha256: str) -> Document | None:
         return await self._session.scalar(self._own_documents().where(Document.sha256 == sha256))
+
+    async def get_newest_version(self, file_name: str) -> int:
+        """0 if there is no document with this name."""
+        query = select(func.max(Document.version)).where(
+            Document.tenant_id == self._tenant_id, Document.file_name == file_name
+        )
+        return await self._session.scalar(query) or 0
 
     async def list_page(self, *, limit: int, offset: int) -> Sequence[Document]:
         """Newest first. The ID makes the order stable when two dates are equal."""
@@ -53,6 +61,60 @@ class DocumentRepository:
 
     def _own_documents(self) -> Select[Document]:
         return select(Document).where(Document.tenant_id == self._tenant_id)
+
+
+async def claim_document(
+    session: AsyncSession, document_id: UUID, *, lost_before: datetime
+) -> bool:
+    """Change the status to processing. False if another job has this document or finished it.
+
+    One UPDATE decides, so two workers can never process the same document at the same time.
+    """
+    result = await session.execute(
+        update(Document)
+        .where(
+            Document.id == document_id,
+            or_(
+                Document.status == DocumentStatus.PENDING,
+                and_(
+                    Document.status == DocumentStatus.PROCESSING,
+                    Document.status_changed_at < lost_before,
+                ),
+            ),
+        )
+        .values(
+            status=DocumentStatus.PROCESSING,
+            status_changed_at=datetime.now(UTC),
+            error_message=None,
+        )
+        .returning(Document.id)
+    )
+    is_claimed = result.scalar_one_or_none() is not None
+    await session.commit()
+    return is_claimed
+
+
+async def find_ready_versions(session: AsyncSession, document: Document) -> Sequence[Document]:
+    """Other versions of the same file that can still be searched."""
+    query = select(Document).where(
+        Document.tenant_id == document.tenant_id,
+        Document.file_name == document.file_name,
+        Document.id != document.id,
+        Document.status == DocumentStatus.READY,
+    )
+    return (await session.scalars(query)).all()
+
+
+async def find_stuck_jobs(
+    session: AsyncSession, before: datetime
+) -> tuple[Sequence[UUID], Sequence[UUID]]:
+    """Documents of all tenants whose text, or whose graph, has been unfinished since then."""
+    query = select(Document.id).where(Document.status_changed_at < before)
+    text = query.where(Document.status.in_([DocumentStatus.PENDING, DocumentStatus.PROCESSING]))
+    graph = query.where(
+        Document.status == DocumentStatus.READY, Document.graph_status == GraphStatus.PROCESSING
+    )
+    return (await session.scalars(text)).all(), (await session.scalars(graph)).all()
 
 
 async def fail_unfinished_documents(session: AsyncSession, message: str) -> None:

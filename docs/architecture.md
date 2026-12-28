@@ -9,9 +9,11 @@ Browser (Angular) --> FastAPI --> PostgreSQL   documents, their status and their
                               --> Neo4j        machines, components, incidents and their relations
                               --> DeepInfra    embeddings, answers and query planning
                               --> reranker     runs inside the backend process
+                              --> Redis        queue of documents that wait for processing
+                                    |
+                                    v
+                                 worker        a second backend process that handles the queue
 ```
-
-Redis already runs in Docker Compose, but is not used yet.
 
 ## How RAG works here
 
@@ -23,7 +25,7 @@ searches your documents first, and gives the model only the matching text to ans
 ```
 upload --> validate --> save as "pending" --> response to the browser
                              |
-                             +--> background: load --> split --> describe --> index --> "ready"
+                             +--> worker: load --> split --> describe --> index --> "ready"
 ```
 
 1. **Validate** (`ingestion/validation.py`): checks size, type and that the content matches the type.
@@ -36,6 +38,28 @@ upload --> validate --> save as "pending" --> response to the browser
 
 `ingestion/pipeline.py` runs steps 3 to 6. If one fails, it removes partial chunks and saves the
 reason, which the documents page shows.
+
+### Background jobs
+
+`jobs/queue.py` sends the ID of the document to Redis, and the worker in `jobs/worker.py` takes it from
+there. The file itself is stored in PostgreSQL.
+
+| Situation | What happens |
+| --- | --- |
+| Temporary error, for example Qdrant does not answer | The job runs again after 10, then 20 seconds. After three attempts the document is "Failed" |
+| Permanent error, for example a damaged file | "Failed" at once |
+| Failed document | **Try again** on the documents page. No new upload is needed |
+| The same job arrives twice | Only the first one can claim the document. The other one stops |
+| The worker crashes | Redis offers the job again after about 30 minutes. A new worker also sends lost jobs again when it starts |
+| Redis is not available | The upload reports it, and the document can be tried again later |
+
+**Versions.** Another file with the same name becomes the next version. As soon as it is ready, the old one
+leaves the search and the knowledge graph, so answers never quote outdated rules. It stays in the list as
+"Old version". Uploading it again makes it the newest version. Deleting the newest version does not bring
+back the old one.
+
+**Deleting** removes a document from the indexes first and from the database last. If an index does not
+answer, the document stays visible and can be deleted again.
 
 Afterwards, `graph/indexer.py` adds the facts of the document to the knowledge graph. See
 [Knowledge graph](graph.md).
@@ -75,6 +99,7 @@ replaces the streamed text. Errors need their own event because status 200 has a
 | `api/` | Routes. They translate HTTP to service calls and contain no business logic | `main.py` |
 | `schemas/` | Shape of API requests and responses (Pydantic) | `api/`, `services/`, `core/` |
 | `agents/` | The team of agents. See [Agents](agents.md) | `services/agent_service.py` |
+| `jobs/` | Background jobs, their queue and the Celery worker | `services/document_service.py` |
 | `mcp/` | Offers services as tools and calls such tools. See [MCP](mcp.md) | `main.py`, `agents/` |
 | `manufacturing/` | Prepared queries for machines, incidents and production figures | `agents/`, `services/` |
 | `auth/` | Passwords, tokens, roles and their permissions | `dependencies/`, `services/` |
@@ -190,7 +215,9 @@ request with token -> signature and expiry -> load user -> permission of the rou
 | BM25 vectors are stored in Qdrant | No separate search server, and the same filters as the dense index. Our own code calculates the word weights |
 | `fastembed` runs the reranker | It uses ONNX instead of PyTorch, which would need several hundred MB more |
 | One Qdrant collection per embedding model | Vectors from different models cannot be compared |
-| FastAPI background tasks instead of Celery | Enough for one user. The pipeline is a separate class, so it can move to Celery |
+| Celery with Redis processes documents, and an `inline` mode works without a worker | Jobs survive a restart of the API. Tests and small setups need no extra process |
+| Original files are stored in PostgreSQL | The worker needs no shared folder, and one backup contains everything |
+| The document status is the result of a job, not a Celery result | One place to look, and nothing extra in Redis |
 | Uploaded files are not kept, only their text chunks | Less sensitive data to protect. Changing the chunk size means uploading again |
 | The file name is embedded together with each chunk | A chunk like "the flow was too low" does not say which machine it is about |
 | Application code runs outside Docker during development | Faster reloads, easier debugging, less memory |

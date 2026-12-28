@@ -1,6 +1,6 @@
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { catchError, EMPTY, startWith, Subject, switchMap } from 'rxjs';
+import { catchError, EMPTY, Observable, startWith, Subject, switchMap } from 'rxjs';
 import { ApiError } from '../../core/api/api-error';
 import { AuthService } from '../../core/auth/auth.service';
 import { DocumentList, PlantDocument } from '../../core/documents/document.model';
@@ -52,13 +52,18 @@ export class Documents {
   }
 
   protected delete(document: PlantDocument): void {
+    this.change(this.documentService.delete(document.id));
+  }
+
+  protected retry(document: PlantDocument): void {
+    this.change(this.documentService.retry(document.id));
+  }
+
+  private change(request: Observable<unknown>): void {
     this.error.set(null);
-    this.documentService
-      .delete(document.id)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: () => this.refreshRequested.next(),
-        error: (error: ApiError) => this.error.set(error.message),
-      });
+    request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: () => this.refreshRequested.next(),
+      error: (error: ApiError) => this.error.set(error.message),
+    });
   }
 }

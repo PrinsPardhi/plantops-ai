@@ -18,6 +18,7 @@ class DocumentResponse(BaseModel):
     file_name: str
     file_type: str
     size_bytes: int
+    version: int
     status: DocumentStatus
     error_message: str | None
     chunk_count: int

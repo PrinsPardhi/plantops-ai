@@ -66,6 +66,14 @@ cd backend
 .venv\Scripts\python.exe -m uvicorn app.main:app --reload
 ```
 
+Start the worker that processes uploaded documents in another terminal. Without it, documents stay
+"Waiting". You do not need it with `PLANTOPS_QUEUE__MODE=inline`.
+
+```powershell
+cd backend
+.venv\Scripts\python.exe -m celery -A app.jobs.worker worker --pool=solo
+```
+
 ```powershell
 # Only once: create your own account. The command asks for a password.
 cd backend
@@ -183,6 +191,7 @@ All requests except the sign-in and the health check need a token.
 | `POST /api/v1/auth/password` | Change the own password |
 | `GET`, `POST /api/v1/users`, `PATCH /api/v1/users/{user_id}` | Manage users |
 | `POST /api/v1/documents/upload` | Upload a file. Processing continues in the background |
+| `POST /api/v1/documents/{document_id}/retry` | Process a failed document again |
 | `GET /api/v1/documents` | List documents with their status |
 | `GET /api/v1/documents/{document_id}` | Read one document |
 | `DELETE /api/v1/documents/{document_id}` | Delete a document and its chunks |

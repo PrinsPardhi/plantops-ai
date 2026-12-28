@@ -12,6 +12,7 @@ from app.config.agents import AgentSettings
 from app.config.auth import AuthSettings
 from app.config.graph import GraphSettings
 from app.config.mcp import McpSettings
+from app.config.queue import QueueSettings
 from app.config.retrieval import RetrievalSettings
 
 # settings.py -> config -> app -> backend -> plantops-ai
@@ -40,7 +41,7 @@ class Settings(BaseSettings):
 
     # Application
     app_name: str = "PlantOps AI"
-    app_version: str = "0.6.0"
+    app_version: str = "0.7.0"
     environment: Literal["development", "test", "production"] = "development"
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
     api_v1_prefix: str = "/api/v1"
@@ -61,6 +62,10 @@ class Settings(BaseSettings):
     # Qdrant. ":memory:" runs it inside the backend process, without saving anything.
     qdrant_url: str = "http://localhost:6333"
     qdrant_collection: str = "plantops"
+
+    # Redis. A full redis_url wins over the port.
+    redis_url: str | None = None
+    redis_port: int = Field(6379, validation_alias="REDIS_PORT")
 
     # Neo4j
     neo4j_url: str = "bolt://localhost:7687"
@@ -98,6 +103,7 @@ class Settings(BaseSettings):
     graph: GraphSettings = GraphSettings()
     agents: AgentSettings = AgentSettings()
     mcp: McpSettings = McpSettings()
+    queue: QueueSettings = QueueSettings()
 
     @property
     def embedding_model(self) -> str:
@@ -113,6 +119,10 @@ class Settings(BaseSettings):
             return []
         graph = ["graph"] if self.graph.enabled else []
         return ["documents", "database", "maintenance", *graph]
+
+    @property
+    def redis_dsn(self) -> str:
+        return self.redis_url or f"redis://127.0.0.1:{self.redis_port}/0"
 
     @property
     def sqlalchemy_url(self) -> str:

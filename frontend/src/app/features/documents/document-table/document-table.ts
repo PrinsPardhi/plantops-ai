@@ -12,6 +12,7 @@ const STATUS_LABELS: Record<DocumentStatus, string> = {
   processing: 'Processing',
   ready: 'Ready',
   failed: 'Failed',
+  superseded: 'Old version',
 };
 
 @Component({
@@ -23,8 +24,9 @@ const STATUS_LABELS: Record<DocumentStatus, string> = {
 export class DocumentTable {
   readonly documents = input.required<readonly PlantDocument[]>();
   readonly total = input.required<number>();
-  readonly canDelete = input.required<boolean>();
+  readonly canManage = input.required<boolean>();
   readonly deleted = output<PlantDocument>();
+  readonly retried = output<PlantDocument>();
 
   /** The document whose delete button was pressed once and needs a second click. */
   protected readonly confirmingId = signal<string | null>(null);

@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 
+from celery import Celery
 from langgraph.checkpoint.base import BaseCheckpointSaver
 from neo4j import AsyncDriver, AsyncGraphDatabase
 from qdrant_client import AsyncQdrantClient
@@ -27,6 +28,8 @@ from app.ingestion.contextualization import (
     TemplateContextualizer,
 )
 from app.ingestion.pipeline import IngestionPipeline
+from app.jobs.queue import create_celery
+from app.jobs.runner import JobRunner
 from app.mcp.client import McpToolClient
 from app.retrieval.dense import DenseRetriever
 from app.retrieval.parent_context import ParentContextLoader
@@ -47,6 +50,10 @@ class Resources:
     chat: ChatProvider
     search_index: SearchIndex
     ingestion: IngestionPipeline
+    # Runs jobs in this process. With Celery, only the evaluation commands use it.
+    jobs: JobRunner
+    # None if jobs run in the API process.
+    celery: Celery | None
     retrieval: RetrievalPipeline
     # None if the knowledge graph is switched off.
     graph: GraphRepository | None
@@ -119,11 +126,25 @@ def create_resources(
                 min_confidence=settings.graph.min_confidence,
             ),
             repository=graph,
+            timeout_seconds=settings.queue.job_timeout_seconds,
         )
         graph_retriever = GraphRetriever(graph, session_factory, settings.graph)
 
+    ingestion = IngestionPipeline(
+        session_factory=session_factory,
+        search_index=search_index,
+        contextualizer=_create_contextualizer(settings, chat),
+        graph_indexer=graph_indexer,
+        timeout_seconds=settings.queue.job_timeout_seconds,
+        parent_size=options.parent_context_size,
+        chunk_size=settings.chunk_size,
+        chunk_overlap=settings.chunk_overlap,
+    )
     checkpointer = create_checkpointer(settings)
     return Resources(
+        celery=create_celery(settings) if settings.queue.mode == "celery" else None,
+        jobs=JobRunner(ingestion, graph_indexer, settings.queue),
+        ingestion=ingestion,
         engine=engine,
         checkpointer=checkpointer,
         mcp_client=McpToolClient(settings.mcp, settings.mcp_server_names)
@@ -139,15 +160,6 @@ def create_resources(
         graph=graph,
         graph_indexer=graph_indexer,
         search_index=search_index,
-        ingestion=IngestionPipeline(
-            session_factory=session_factory,
-            search_index=search_index,
-            contextualizer=_create_contextualizer(settings, chat),
-            graph_indexer=graph_indexer,
-            parent_size=options.parent_context_size,
-            chunk_size=settings.chunk_size,
-            chunk_overlap=settings.chunk_overlap,
-        ),
         retrieval=RetrievalPipeline(
             dense=dense,
             sparse=sparse,

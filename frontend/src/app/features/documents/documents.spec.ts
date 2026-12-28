@@ -14,6 +14,7 @@ function createDocument(status: DocumentStatus, error: string | null = null): Pl
     file_name: 'report.pdf',
     file_type: 'pdf',
     size_bytes: 1536,
+    version: 1,
     status,
     error_message: error,
     chunk_count: 3,
@@ -69,6 +70,25 @@ describe('Documents', () => {
     respondWith(createDocument('failed', 'The file is damaged and cannot be read.'));
 
     expect(element.querySelector('.reason')?.textContent).toContain('damaged');
+  });
+
+  it('processes a failed document again', () => {
+    respondWith(createDocument('failed', 'The AI provider is not available right now.'));
+
+    element.querySelector<HTMLButtonElement>('.actions .retry')!.click();
+    http.expectOne({ url: `${URL}/a/retry`, method: 'POST' }).flush(createDocument('pending'));
+    respondWith(createDocument('ready'));
+
+    expect(statusText()).toBe('Ready');
+    expect(element.querySelector('.retry')).toBeNull();
+  });
+
+  it('marks old versions', () => {
+    respondWith({ ...createDocument('ready'), id: 'b', version: 2 }, createDocument('superseded'));
+
+    const rows = Array.from(element.querySelectorAll('tbody tr'), (row) => row.textContent);
+    expect(rows[0]).toContain('Version 2');
+    expect(rows[1]).toContain('Old version');
   });
 
   it('shows why an upload was rejected', () => {

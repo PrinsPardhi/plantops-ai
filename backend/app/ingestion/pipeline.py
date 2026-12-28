@@ -2,18 +2,21 @@
 
 import asyncio
 import logging
+from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid5
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.core.exceptions import AppError
+from app.core.exceptions import AppError, RetryLaterError, is_temporary
 from app.graph.indexer import GraphIndexer
 from app.ingestion.chunking import ParentSection, split_into_parents
 from app.ingestion.contextualization import Contextualizer
 from app.ingestion.loaders import load_document
 from app.ingestion.validation import DocumentType
-from app.models.document import Document, DocumentStatus
+from app.models.document import Document, DocumentStatus, GraphStatus
+from app.models.document_file import DocumentFile
 from app.models.document_section import DocumentSection
+from app.repositories.document_repository import claim_document, find_ready_versions
 from app.repositories.section_repository import SectionRepository
 from app.retrieval.search_index import SearchIndex
 from app.retrieval.types import ChunkRecord
@@ -31,6 +34,7 @@ class IngestionPipeline:
         search_index: SearchIndex,
         contextualizer: Contextualizer,
         graph_indexer: GraphIndexer | None,
+        timeout_seconds: float,
         parent_size: int,
         chunk_size: int,
         chunk_overlap: int,
@@ -39,34 +43,84 @@ class IngestionPipeline:
         self._search_index = search_index
         self._contextualizer = contextualizer
         self._graph_indexer = graph_indexer
+        self._timeout_seconds = timeout_seconds
         self._parent_size = parent_size
         self._chunk_size = chunk_size
         self._chunk_overlap = chunk_overlap
 
-    async def run(self, document_id: UUID, content: bytes) -> None:
-        """Never raises: nobody is waiting for the result, so failures go to the status."""
+    async def run(self, document_id: UUID, *, may_retry: bool = False) -> bool:
+        """Return whether the document is ready. Running it twice does the work only once.
+
+        Nobody is waiting for the result, so failures go to the status. The only exception is
+        RetryLaterError, and only if ``may_retry`` allows it.
+        """
         async with self._session_factory() as session:
-            document = await session.get(Document, document_id)
-            if document is None:
-                return
-            document.status = DocumentStatus.PROCESSING
-            await session.commit()
-
+            # A job that has been running for longer than its time limit was lost in a crash.
+            lost_before = datetime.now(UTC) - timedelta(seconds=self._timeout_seconds + 30)
+            if not await claim_document(session, document_id, lost_before=lost_before):
+                return False
+            document = await session.get_one(Document, document_id)
+            tenant_id = document.tenant_id
             try:
-                await self._process(session, document, content)
-                document.status = DocumentStatus.READY
+                async with asyncio.timeout(self._timeout_seconds):
+                    await self._process(session, document)
+                    await self._settle_versions(session, document)
+                document.status_changed_at = datetime.now(UTC)
                 await session.commit()
+                return document.status == DocumentStatus.READY
             except Exception as error:
-                logger.exception(
-                    "Ingestion failed", extra={"context": {"document_id": str(document_id)}}
-                )
                 await session.rollback()
-                await self._save_failure(session, document_id, error)
-                return
-        if self._graph_indexer:
-            await self._graph_indexer.run(document_id)
+                will_retry = may_retry and is_temporary(error)
+                logger.log(
+                    logging.WARNING if will_retry else logging.ERROR,
+                    "Ingestion failed",
+                    exc_info=None if will_retry else error,
+                    extra={
+                        "context": {
+                            "document_id": str(document_id),
+                            "error": type(error).__name__,
+                            "will_retry": will_retry,
+                        }
+                    },
+                )
+                await self._save_failure(
+                    session, tenant_id, document_id, error, will_retry=will_retry
+                )
+                if will_retry:
+                    raise RetryLaterError from error
+                return False
 
-    async def _process(self, session: AsyncSession, document: Document, content: bytes) -> None:
+    async def _settle_versions(self, session: AsyncSession, document: Document) -> None:
+        """Only the newest version stays searchable, so answers never quote outdated rules.
+
+        This happens after the new version was indexed: until then, the old one is still used.
+        """
+        others = await find_ready_versions(session, document)
+        if any(other.version > document.version for other in others):
+            # A newer version was faster.
+            await self._search_index.delete_document(document.tenant_id, document.id)
+            document.status = DocumentStatus.SUPERSEDED
+            return
+        for other in others:
+            await self._search_index.delete_document(other.tenant_id, other.id)
+            if self._graph_indexer and other.graph_status != GraphStatus.NONE:
+                await self._graph_indexer.remove(other)
+            other.status = DocumentStatus.SUPERSEDED
+        document.status = DocumentStatus.READY
+        if self._graph_indexer:
+            # Its job comes next. Without this, the document would look finished in between.
+            document.graph_status = GraphStatus.PROCESSING
+
+    async def _process(self, session: AsyncSession, document: Document) -> None:
+        file = await session.get(DocumentFile, document.id)
+        if file is None:
+            raise AppError(
+                "The original file is not stored. Upload it again.", code="file_not_stored"
+            )
+        content = file.content
+        # An earlier attempt may have left parts behind.
+        await self._search_index.delete_document(document.tenant_id, document.id)
+        await SectionRepository(session).delete_for_document(document.id)
         # Parsing blocks, so it runs in a thread and the server can answer other requests.
         loaded = await asyncio.to_thread(load_document, DocumentType(document.file_type), content)
         parents = split_into_parents(
@@ -96,19 +150,27 @@ class IngestionPipeline:
         document.chunk_count = len(records)
 
     async def _save_failure(
-        self, session: AsyncSession, document_id: UUID, error: Exception
+        self,
+        session: AsyncSession,
+        tenant_id: str,
+        document_id: UUID,
+        error: Exception,
+        *,
+        will_retry: bool,
     ) -> None:
-        document = await session.get(Document, document_id)
-        if document is None:
-            return
+        # Also if the document was deleted in the meantime: its chunks must not stay behind.
         try:
-            await self._search_index.delete_document(document.tenant_id, document_id)
+            await self._search_index.delete_document(tenant_id, document_id)
         except AppError:
             logger.warning(
                 "Could not remove partial chunks",
                 extra={"context": {"document_id": str(document_id)}},
             )
-        document.status = DocumentStatus.FAILED
+        document = await session.get(Document, document_id, populate_existing=True)
+        if document is None:
+            return
+        document.status = DocumentStatus.PENDING if will_retry else DocumentStatus.FAILED
+        document.status_changed_at = datetime.now(UTC)
         document.error_message = (
             error.message
             if isinstance(error, AppError)
