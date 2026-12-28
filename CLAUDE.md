@@ -10,10 +10,19 @@ We are building PlantOps AI, an enterprise-grade Agentic RAG and Knowledge Intel
 - Not verified yet: the Docker Compose services have never been started, and no real DeepInfra call has been made. The similarity threshold (0.4) is a starting value that needs tuning with the real embedding model.
 - The `advanced` strategy has only been tested with a fake language model, and was not part of the benchmark in `docs/benchmark.md`.
 - Data is separated by tenant, but there is no sign-in: everyone uses the tenant `default` (`get_tenant_id` in `dependencies/services.py`). Section 7 requires sign-in, so add it before the application is used by more than one person.
-- The next phase has not been chosen or approved.
+- Phase 3 has not been started. Its prompt is saved; see "Phase prompts" below.
 - Setup commands are in `README.md`; the structure and decisions are in `docs/architecture.md` and `docs/retrieval.md`.
 
 Update this section at the end of every phase.
+
+## Phase prompts
+
+The prompt for each upcoming phase is saved in `docs/phases/phase-<number>.md`.
+
+- When I say "build phase 3", read `docs/phases/phase-3.md` completely and follow it as my request, together with the rules in this file. That sentence is my approval for that phase only.
+- If the file does not exist, ask me for the prompt. Do not guess its content.
+- If an earlier phase is not finished according to "Current status", tell me before you start.
+- When I share the prompt for a later phase, save it there word for word and do not start building.
 
 ## 1. Primary objective
 
