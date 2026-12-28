@@ -3,16 +3,21 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, BackgroundTasks, Query, UploadFile, status
+from fastapi import APIRouter, BackgroundTasks, Depends, Query, UploadFile, status
 
-from app.dependencies.services import DocumentServiceDep, IngestionPipelineDep, ResourcesDep
+from app.auth.permissions import Permission
+from app.dependencies.auth import require
+from app.dependencies.resources import ResourcesDep
+from app.dependencies.services import DocumentServiceDep, IngestionPipelineDep
 from app.dependencies.settings import SettingsDep
 from app.schemas.document import DocumentListResponse, DocumentResponse
 
 router = APIRouter(prefix="/documents", tags=["documents"])
 
+CAN_MANAGE = [Depends(require(Permission.MANAGE_DOCUMENTS))]
 
-@router.post("/upload", status_code=status.HTTP_202_ACCEPTED)
+
+@router.post("/upload", status_code=status.HTTP_202_ACCEPTED, dependencies=CAN_MANAGE)
 async def upload_document(
     file: UploadFile,
     service: DocumentServiceDep,
@@ -44,7 +49,7 @@ async def read_document(document_id: UUID, service: DocumentServiceDep) -> Docum
     return DocumentResponse.model_validate(await service.get(document_id))
 
 
-@router.post("/{document_id}/graph", status_code=status.HTTP_202_ACCEPTED)
+@router.post("/{document_id}/graph", status_code=status.HTTP_202_ACCEPTED, dependencies=CAN_MANAGE)
 async def rebuild_graph(
     document_id: UUID,
     service: DocumentServiceDep,
@@ -58,7 +63,7 @@ async def rebuild_graph(
     return DocumentResponse.model_validate(document)
 
 
-@router.delete("/{document_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/{document_id}", status_code=status.HTTP_204_NO_CONTENT, dependencies=CAN_MANAGE)
 async def delete_document(document_id: UUID, service: DocumentServiceDep) -> None:
     """Remove the document and all its chunks."""
     await service.delete(document_id)

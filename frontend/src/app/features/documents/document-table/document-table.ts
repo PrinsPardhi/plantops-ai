@@ -23,6 +23,7 @@ const STATUS_LABELS: Record<DocumentStatus, string> = {
 export class DocumentTable {
   readonly documents = input.required<readonly PlantDocument[]>();
   readonly total = input.required<number>();
+  readonly canDelete = input.required<boolean>();
   readonly deleted = output<PlantDocument>();
 
   /** The document whose delete button was pressed once and needs a second click. */

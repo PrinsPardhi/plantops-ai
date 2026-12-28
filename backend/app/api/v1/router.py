@@ -1,12 +1,21 @@
 """Collects all version 1 routes. New feature routers are added here."""
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 
-from app.api.v1 import chat, documents, graph, health, search
+from app.api.v1 import auth, chat, documents, graph, health, search, users
+from app.auth.permissions import Permission
+from app.dependencies.auth import require
 
 api_v1_router = APIRouter()
+# These two contain the only routes that work without signing in.
 api_v1_router.include_router(health.router)
-api_v1_router.include_router(documents.router)
-api_v1_router.include_router(chat.router)
-api_v1_router.include_router(search.router)
-api_v1_router.include_router(graph.router)
+api_v1_router.include_router(auth.router)
+
+# Everything else needs at least this permission. Single routes can ask for more.
+protected = APIRouter(dependencies=[Depends(require(Permission.READ))])
+protected.include_router(documents.router)
+protected.include_router(chat.router)
+protected.include_router(search.router)
+protected.include_router(graph.router)
+protected.include_router(users.router)
+api_v1_router.include_router(protected)

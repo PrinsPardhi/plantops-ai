@@ -8,8 +8,10 @@ answer, the assistant says so. The search combines meaning and exact words, rera
 can split complex questions. A knowledge graph connects machines, components and incidents across
 documents.
 
-> There is no sign-in yet: everyone who can reach the API can see all documents. Run it only on your
-> own machine and do not upload confidential files.
+Users sign in and have a role. Each plant (tenant) only sees its own documents.
+
+> This is a learning project. Read the [known limits](#known-limits) before you make it available to
+> others or upload confidential files.
 
 ## Requirements
 
@@ -26,7 +28,7 @@ Commands are for Windows PowerShell and start in the `plantops-ai` folder.
 
 ```powershell
 # 1. Configuration: afterwards, open .env and set DEEPINFRA_API_KEY,
-#    POSTGRES_PASSWORD and NEO4J_PASSWORD
+#    POSTGRES_PASSWORD, NEO4J_PASSWORD and PLANTOPS_AUTH__JWT_SECRET
 Copy-Item .env.example .env
 
 # 2. Backend
@@ -59,6 +61,12 @@ cd backend
 ```
 
 ```powershell
+# Only once: create your own account. The command asks for a password.
+cd backend
+.venv\Scripts\python.exe -m app.auth.create_admin you@example.com
+```
+
+```powershell
 # Frontend
 cd frontend
 npm.cmd start
@@ -80,7 +88,7 @@ docker compose --env-file .env -f infrastructure/docker/docker-compose.yml down
 
 ## Try it
 
-1. Open http://localhost:4200/documents and upload the files from `sample-data/`.
+1. Open http://localhost:4200/documents, sign in, and upload the files from `sample-data/`.
 2. Wait until every document is "Ready".
 3. Open **Chat** and ask: *Why did machine EL-8 overheat?*
 4. Click a number in the answer to read the source text.
@@ -97,6 +105,17 @@ INC-2026-0140?*
 search needs new indexes.
 
 The sample documents are fictional. `scripts/create_sample_data.py` creates them.
+
+## Users and roles
+
+| Role | Read, search, ask | Upload and delete documents | Manage users |
+| --- | --- | --- | --- |
+| Viewer | x | | |
+| Engineer | x | x | |
+| Admin | x | x | x |
+
+Admins add and block users under **Settings**. Changes apply to the next request of that user.
+`create_admin --tenant plant-b` creates the first admin of another plant.
 
 ## Search methods
 
@@ -115,9 +134,16 @@ Choose one under the question on the chat page, or send `strategy` with a reques
 `/search` shows the found chunks, all scores and the duration of each step, without an answer:
 
 ```powershell
+# Sign in first. The API needs the token with every request.
+$account = Get-Credential
+$login = @{ email = $account.UserName; password = $account.GetNetworkCredential().Password }
+$token = (Invoke-RestMethod -Method Post -Uri http://localhost:8000/api/v1/auth/login `
+  -ContentType application/json -Body ($login | ConvertTo-Json)).access_token
+$headers = @{ Authorization = "Bearer $token" }
+
 $body = @{ question = "Compare EL-8 and EL-9"; strategy = "advanced"; top_k = 3 } | ConvertTo-Json
 Invoke-RestMethod -Method Post -Uri http://localhost:8000/api/v1/search -ContentType application/json `
-  -Body $body | ConvertTo-Json -Depth 5
+  -Headers $headers -Body $body | ConvertTo-Json -Depth 5
 ```
 
 ## Benchmark
@@ -137,8 +163,14 @@ This compares text search with the knowledge graph. It needs Neo4j, but no API k
 
 ## API
 
+All requests except the sign-in and the health check need a token.
+
 | Request | Purpose |
 | --- | --- |
+| `POST /api/v1/auth/login` | Get a token for an e-mail address and password |
+| `GET /api/v1/auth/me` | Read the signed-in user and their permissions |
+| `POST /api/v1/auth/password` | Change the own password |
+| `GET`, `POST /api/v1/users`, `PATCH /api/v1/users/{user_id}` | Manage users |
 | `POST /api/v1/documents/upload` | Upload a file. Processing continues in the background |
 | `GET /api/v1/documents` | List documents with their status |
 | `GET /api/v1/documents/{document_id}` | Read one document |
@@ -152,7 +184,7 @@ This compares text search with the knowledge graph. It needs Neo4j, but no API k
 
 ```powershell
 Invoke-RestMethod -Method Post -Uri http://localhost:8000/api/v1/chat -ContentType application/json `
-  -Body '{"question": "Why did machine EL-8 overheat?", "file_types": ["pdf"], "top_k": 3}'
+  -Headers $headers -Body '{"question": "Why did machine EL-8 overheat?", "file_types": ["pdf"], "top_k": 3}'
 ```
 
 ## Check the code
@@ -186,6 +218,9 @@ it afterwards. Set `$env:REQUIRE_SERVICES = "1"` to make them fail instead of be
 
 ## Known limits
 
+- The API does not limit failed sign-ins yet, so passwords can be guessed by trying many. Do not make
+  it reachable from the internet.
+- Tokens are sent unencrypted without HTTPS, which local development does not use.
 - The word search (BM25) treats word forms and very common words as English.
 - Scanned PDFs are rejected, because text recognition (OCR) is not included.
 - Each question is answered on its own. Earlier questions are not remembered.

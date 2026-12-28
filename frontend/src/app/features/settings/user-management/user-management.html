@@ -1,0 +1,103 @@
+<section class="panel">
+  <h2>Users</h2>
+  <form #form class="create" (submit)="create($event, form, email.value, password.value)">
+    <div>
+      <label for="new-email">E-mail address</label>
+      <input #email id="new-email" type="email" autocomplete="off" required />
+    </div>
+    <div>
+      <label for="new-password">First password</label>
+      <input
+        #password
+        id="new-password"
+        type="password"
+        autocomplete="new-password"
+        [minLength]="minLength"
+        maxlength="128"
+        required
+      />
+    </div>
+    <div>
+      <label for="new-role">Role</label>
+      <select id="new-role" name="role">
+        @for (role of roles; track role.value) {
+          <option [value]="role.value">{{ role.label }}</option>
+        }
+      </select>
+    </div>
+    <button type="submit" class="primary">Add user</button>
+  </form>
+
+  @if (error(); as message) {
+    <p class="error" role="alert">{{ message }}</p>
+  }
+
+  @if (passwordFor(); as user) {
+    <form class="password" (submit)="setPassword($event, user, reset.value)">
+      <div>
+        <label for="reset-password">New password for {{ user.email }}</label>
+        <input
+          #reset
+          id="reset-password"
+          type="password"
+          autocomplete="new-password"
+          [minLength]="minLength"
+          maxlength="128"
+          required
+        />
+      </div>
+      <button type="submit" class="primary">Save password</button>
+      <button type="button" class="secondary" (click)="passwordFor.set(null)">Cancel</button>
+    </form>
+  }
+
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">User</th>
+          <th scope="col">Role</th>
+          <th scope="col">Status</th>
+          <th scope="col"><span class="visually-hidden">Actions</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (user of users(); track user) {
+          <tr>
+            <td>{{ user.email }}</td>
+            <td>
+              <select
+                #role
+                [attr.aria-label]="'Role of ' + user.email"
+                [disabled]="user.id === ownId"
+                (change)="update(user, { role: $any(role.value) })"
+              >
+                @for (option of roles; track option.value) {
+                  <option [value]="option.value" [selected]="option.value === user.role">
+                    {{ option.label }}
+                  </option>
+                }
+              </select>
+            </td>
+            <td>{{ user.is_active ? 'Active' : 'Blocked' }}</td>
+            <td class="actions">
+              @if (user.id !== ownId) {
+                <button type="button" class="secondary" (click)="passwordFor.set(user)">
+                  Set password
+                </button>
+                <button
+                  type="button"
+                  class="secondary"
+                  [attr.aria-label]="(user.is_active ? 'Block ' : 'Unblock ') + user.email"
+                  (click)="update(user, { is_active: !user.is_active })"
+                >
+                  {{ user.is_active ? 'Block' : 'Unblock' }}
+                </button>
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</section>

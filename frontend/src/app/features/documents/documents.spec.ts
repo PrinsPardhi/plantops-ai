@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { environment } from '../../../environments/environment';
+import { signInAs } from '../../core/auth/testing';
 import { DocumentStatus, PlantDocument } from '../../core/documents/document.model';
 import { Documents } from './documents';
 
@@ -34,6 +35,7 @@ describe('Documents', () => {
       providers: [provideHttpClient(), provideHttpClientTesting()],
     });
     http = TestBed.inject(HttpTestingController);
+    signInAs('engineer');
     fixture = TestBed.createComponent(Documents);
     element = fixture.nativeElement as HTMLElement;
     fixture.detectChanges();
@@ -41,6 +43,7 @@ describe('Documents', () => {
 
   afterEach(() => {
     vi.useRealTimers();
+    sessionStorage.clear();
   });
 
   function respondWith(...items: PlantDocument[]): void {
@@ -95,6 +98,15 @@ describe('Documents', () => {
     respondWith();
 
     expect(element.textContent).toContain('No documents yet');
+  });
+
+  it('hides upload and delete from users who may only read', () => {
+    signInAs('viewer');
+    respondWith(createDocument('ready'));
+
+    expect(element.textContent).toContain('report.pdf');
+    expect(element.querySelector('app-document-upload')).toBeNull();
+    expect(element.querySelector('.actions button')).toBeNull();
   });
 
   it('offers to try again when the list cannot be loaded', () => {

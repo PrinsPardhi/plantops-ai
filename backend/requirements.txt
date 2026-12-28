@@ -6,6 +6,9 @@ uvicorn==0.58.0                   # ASGI server that runs FastAPI
 pydantic-settings==2.16.4         # Typed configuration from environment variables
 python-multipart==0.0.37          # Reads file uploads
 
+# Sign-in
+pyjwt==2.15.1                     # Signs and checks tokens
+
 # Database
 sqlalchemy[asyncio]==2.1.10       # Database access
 asyncpg==0.32.0                   # PostgreSQL driver

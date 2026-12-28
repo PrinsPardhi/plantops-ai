@@ -9,8 +9,8 @@ We are building PlantOps AI, an enterprise-grade Agentic RAG and Knowledge Intel
 - Phase 0 (project foundation), Phase 1 (basic RAG), Phase 2 (advanced retrieval) and Phase 3 (GraphRAG): code complete, automated checks pass.
 - The Docker Compose services start and Neo4j is tested for real. Not verified yet: the application with the real PostgreSQL and Qdrant servers, and any DeepInfra call, including the extraction of graph facts. The similarity threshold (0.4) is a starting value that needs tuning with the real embedding model.
 - The `advanced` strategy has only been tested with a fake language model, and was not part of the benchmark in `docs/benchmark.md`.
-- Data is separated by tenant, but there is no sign-in: everyone uses the tenant `default` (`get_tenant_id` in `dependencies/services.py`). Section 7 requires sign-in, so add it before the application is used by more than one person.
-- Phases 4 to 7 are approved, one after the other. Sign-in and roles (Phase 7, section 1) come before Phase 4, and the Celery queue (Phase 7, section 2) before Phase 6.
+- Phase 7, section 1 (sign-in, roles, tenant isolation) is complete. New routes belong under `protected` in `api/v1/router.py`. Failed sign-ins are not limited yet; that belongs to the rate limiting in Phase 7, section 3.
+- Phases 4 to 7 are approved, one after the other. The Celery queue (Phase 7, section 2) comes before Phase 6.
 - Setup commands are in `README.md`; the structure and decisions are in `docs/architecture.md`, `docs/retrieval.md` and `docs/graph.md`.
 
 Update this section at the end of every phase.

@@ -1,9 +1,9 @@
 import { Component } from '@angular/core';
-import { AppShell } from './shared/layout/app-shell/app-shell';
+import { RouterOutlet } from '@angular/router';
 
 @Component({
-  imports: [AppShell],
+  imports: [RouterOutlet],
   selector: 'app-root',
-  template: '<app-shell />',
+  template: '<router-outlet />',
 })
 export class App {}

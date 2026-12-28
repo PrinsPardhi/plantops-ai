@@ -74,6 +74,7 @@ replaces the streamed text. Errors need their own event because status 200 has a
 | `main.py` | Creates the application and connects its parts | Uvicorn, tests |
 | `api/` | Routes. They translate HTTP to service calls and contain no business logic | `main.py` |
 | `schemas/` | Shape of API requests and responses (Pydantic) | `api/`, `services/`, `core/` |
+| `auth/` | Passwords, tokens, roles and their permissions | `dependencies/`, `services/` |
 | `dependencies/` | Builds the services that FastAPI injects into routes | `api/` |
 | `services/` | Business logic: managing documents and answering questions | `api/` |
 | `ingestion/` | Turns a file into indexed chunks | `api/`, `services/` |
@@ -147,8 +148,26 @@ The protection against hidden instructions lowers the risk but cannot remove it.
 important once agents can perform actions.
 
 Every document, chunk and search carries a tenant ID, and both indexes and all document queries filter
-by it. **Sign-in is still missing**, so everyone shares the tenant `default`. When it is added, only
-`get_tenant_id` in `dependencies/services.py` has to change.
+by it. `get_tenant_id` in `dependencies/services.py` is the only place that decides the tenant of a
+request, and it takes it from the signed-in user.
+
+### Sign-in and permissions
+
+```
+request with token -> signature and expiry -> load user -> permission of the route -> tenant filter
+```
+
+- **Everything is locked by default.** `api/v1/router.py` puts all routes except the sign-in and the
+  health check behind a permission. A test calls every route without a token to prove it.
+- **The token only contains the user ID.** Role, tenant and blocking are read from the database for
+  every request, so changes apply immediately. The price is one short query per request.
+- **A new password ends all sign-ins** of that user, because it raises `token_version`.
+- **Passwords** are stored as scrypt hashes. An unknown address takes as long as a wrong password.
+- **The browser keeps the token in `sessionStorage`** and sends it as a header. Other websites cannot
+  misuse it as they could a cookie, but a script injected into our own page could read it. Angular
+  escapes all displayed text to prevent that.
+- **Signing out reloads the page**, so no answers stay in memory for the next person.
+- **Hidden buttons are not security.** The API checks every permission itself.
 
 ## Decisions
 

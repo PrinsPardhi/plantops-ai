@@ -2,6 +2,7 @@ import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { catchError, EMPTY, startWith, Subject, switchMap } from 'rxjs';
 import { ApiError } from '../../core/api/api-error';
+import { AuthService } from '../../core/auth/auth.service';
 import { DocumentList, PlantDocument } from '../../core/documents/document.model';
 import { DocumentService } from '../../core/documents/document.service';
 import { EmptyState } from '../../shared/ui/empty-state/empty-state';
@@ -20,6 +21,7 @@ export class Documents {
   private readonly destroyRef = inject(DestroyRef);
   private readonly refreshRequested = new Subject<void>();
 
+  protected readonly canManage = inject(AuthService).canManageDocuments;
   /** Undefined until the first response has arrived. */
   protected readonly documents = signal<DocumentList | undefined>(undefined);
   protected readonly error = signal<string | null>(null);

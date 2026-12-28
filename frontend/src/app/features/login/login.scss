@@ -1,0 +1,37 @@
+main {
+  max-width: 380px;
+  margin: 12vh auto 0;
+  padding: 32px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+}
+
+.brand,
+.hint {
+  color: var(--color-text-muted);
+}
+
+h1 {
+  margin-bottom: 20px;
+  font-size: 24px;
+  font-weight: 600;
+}
+
+input {
+  margin-bottom: 16px;
+}
+
+.primary {
+  width: 100%;
+}
+
+.error {
+  margin-bottom: 16px;
+  color: var(--color-error);
+}
+
+.hint {
+  margin-top: 16px;
+  font-size: 13px;
+}

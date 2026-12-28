@@ -11,7 +11,8 @@ $groups = @{
         & $python -m ruff format --check . ..\scripts; if ($LASTEXITCODE) { throw 'Formatting check failed' }
         & $python -m ruff check . ..\scripts; if ($LASTEXITCODE) { throw 'Lint failed' }
         & $python -m mypy app tests; if ($LASTEXITCODE) { throw 'Type check failed' }
-        & $python -m pytest -q; if ($LASTEXITCODE) { throw 'Tests failed' }
+        # Two processes: more would need a lot of memory next to the frontend build.
+        & $python -m pytest -q -n 2; if ($LASTEXITCODE) { throw 'Tests failed' }
     }
     Frontend = {
         param($root)

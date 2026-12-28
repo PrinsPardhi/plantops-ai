@@ -11,17 +11,28 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from fpdf import FPDF
+from pydantic import SecretStr
 from sqlalchemy import create_engine
+from sqlalchemy.orm import Session
 
+from app.auth.passwords import hash_password
+from app.auth.permissions import Role
+from app.auth.tokens import TokenContent, create_token
+from app.config.auth import AuthSettings
 from app.config.graph import GraphSettings
 from app.config.retrieval import RetrievalSettings
 from app.config.settings import PROJECT_ROOT, Settings
 from app.core.resources import Resources, create_resources
 from app.main import create_app
 from app.models.base import Base
+from app.models.user import User
 from tests.fakes import FakeChat, FakeEmbeddings, FakeReranker
 
 SAMPLE_DATA = PROJECT_ROOT / "sample-data"
+# Only exists in temporary test databases. Hashing is slow on purpose, so all test users
+# share one hash.
+PASSWORD = "test-password-123"  # noqa: S105
+PASSWORD_HASH = hash_password(PASSWORD)
 
 
 @pytest.fixture
@@ -33,6 +44,7 @@ def settings(tmp_path: Path) -> Settings:
         environment="test",
         database_url=f"sqlite+aiosqlite:///{database}",
         qdrant_url=":memory:",
+        auth=AuthSettings(jwt_secret=SecretStr("only-for-tests-" * 3)),
         # Word counts give lower scores than a real embedding model.
         retrieval=RetrievalSettings(dense_score_threshold=0.15),
         # Only the tests in test_graph_neo4j.py switch it on: they need a real Neo4j.
@@ -72,16 +84,42 @@ def app(settings: Settings, resources: Resources) -> FastAPI:
 
 
 @pytest.fixture
-def client(app: FastAPI) -> Iterator[TestClient]:
+def client(app: FastAPI, settings: Settings) -> Iterator[TestClient]:
+    """Signed in as an admin of the default tenant."""
     # "with" runs the startup and shutdown code. TestClient also waits for background tasks,
     # so a document is fully processed when the upload call returns.
     with TestClient(app) as test_client:
+        sign_in(test_client, settings)
         yield test_client
 
 
 @pytest.fixture
 def el8_report() -> bytes:
     return (SAMPLE_DATA / "EL-8 maintenance report.pdf").read_bytes()
+
+
+def sign_in(
+    client: TestClient,
+    settings: Settings,
+    *,
+    role: Role = Role.ADMIN,
+    tenant_id: str | None = None,
+    email: str = "admin@example.com",
+) -> None:
+    """Create a user and send their token with all further requests of this client."""
+    engine = create_engine(settings.sqlalchemy_url.replace("+aiosqlite", ""))
+    with Session(engine) as session:
+        user = User(
+            tenant_id=tenant_id or settings.default_tenant_id,
+            email=email,
+            password_hash=PASSWORD_HASH,
+            role=role,
+        )
+        session.add(user)
+        session.commit()
+        token = create_token(TokenContent(user.id, user.token_version), settings.auth)
+    engine.dispose()
+    client.headers["Authorization"] = f"Bearer {token}"
 
 
 def make_pdf(*pages: str) -> bytes:

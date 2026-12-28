@@ -1,7 +1,8 @@
 # Development tools, kept out of production installs
 -r requirements.txt
 pytest==9.2.0          # Test runner
-httpx2==2.18.1         # Needed by FastAPI's TestClient
+pytest-xdist==3.9.0    # Runs tests in several processes at once
+httpx2==2.18.1        # Needed by FastAPI's TestClient
 aiosqlite==0.22.1      # Lets tests use a temporary SQLite file instead of PostgreSQL
 fpdf2==2.9.0           # Creates PDFs for tests and sample data
 ruff==0.17.8           # Linter and formatter

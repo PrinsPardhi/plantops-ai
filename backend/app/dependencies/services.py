@@ -3,43 +3,26 @@
 A route only declares what it needs, e.g. ``service: DocumentServiceDep``.
 """
 
-from collections.abc import AsyncIterator
 from typing import Annotated
 
-from fastapi import Depends, Request
-from sqlalchemy.ext.asyncio import AsyncSession
+from fastapi import Depends
 
-from app.core.resources import Resources
+from app.dependencies.auth import CurrentUserDep
+from app.dependencies.resources import ResourcesDep, SessionDep
 from app.dependencies.settings import SettingsDep
 from app.ingestion.pipeline import IngestionPipeline
 from app.services.document_service import DocumentService
 from app.services.graph_service import GraphService
 from app.services.rag_service import RagService
+from app.services.user_service import UserService
 
 
-def get_resources(request: Request) -> Resources:
-    resources: Resources = request.app.state.resources
-    return resources
-
-
-ResourcesDep = Annotated[Resources, Depends(get_resources)]
-
-
-async def get_session(resources: ResourcesDep) -> AsyncIterator[AsyncSession]:
-    async with resources.session_factory() as session:
-        yield session
-
-
-SessionDep = Annotated[AsyncSession, Depends(get_session)]
-
-
-def get_tenant_id(settings: SettingsDep) -> str:
+def get_tenant_id(user: CurrentUserDep) -> str:
     """The only place that decides whose documents a request may see.
 
-    Once sign-in exists, this must return the tenant of the signed-in user. It must never
-    come from an unchecked header or parameter, because anyone could change that.
+    It must never come from a header or parameter, because anyone could change that.
     """
-    return settings.default_tenant_id
+    return user.tenant_id
 
 
 TenantIdDep = Annotated[str, Depends(get_tenant_id)]
@@ -74,6 +57,11 @@ def get_graph_service(
     return GraphService(resources.graph, tenant_id=tenant_id, settings=settings.graph)
 
 
+def get_user_service(session: SessionDep, tenant_id: TenantIdDep) -> UserService:
+    return UserService(session, tenant_id=tenant_id)
+
+
+UserServiceDep = Annotated[UserService, Depends(get_user_service)]
 GraphServiceDep = Annotated[GraphService, Depends(get_graph_service)]
 DocumentServiceDep = Annotated[DocumentService, Depends(get_document_service)]
 IngestionPipelineDep = Annotated[IngestionPipeline, Depends(get_ingestion_pipeline)]

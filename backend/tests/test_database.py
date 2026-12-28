@@ -1,12 +1,14 @@
 """Migrations, and behaviour when the database is missing."""
 
 from pathlib import Path
+from uuid import uuid4
 
 from alembic import command
 from alembic.config import Config
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, text
 
+from app.auth.tokens import TokenContent, create_token
 from app.config.settings import Settings
 from app.main import create_app
 
@@ -58,19 +60,19 @@ def test_interrupted_documents_are_failed_at_startup(
     engine.dispose()
 
     # A second application with the same database stands for the restarted server.
-    with TestClient(create_app(settings)) as restarted:
+    with TestClient(create_app(settings), headers=dict(client.headers)) as restarted:
         document = restarted.get(f"/api/v1/documents/{document_id}").json()
 
     assert document["status"] == "failed"
     assert "restart" in document["error_message"]
 
 
-def test_health_works_while_the_database_is_down() -> None:
-    settings = Settings(
-        _env_file=None, database_url="postgresql+asyncpg://user:pass@127.0.0.1:9/none"
-    )
+def test_health_works_while_the_database_is_down(settings: Settings) -> None:
+    settings.database_url = "postgresql+asyncpg://user:pass@127.0.0.1:9/none"
+    token = create_token(TokenContent(uuid4(), 0), settings.auth)
+    headers = {"Authorization": f"Bearer {token}"}
 
-    with TestClient(create_app(settings)) as client:
+    with TestClient(create_app(settings), headers=headers) as client:
         assert client.get("/api/v1/health").status_code == 200
         response = client.get("/api/v1/documents")
 

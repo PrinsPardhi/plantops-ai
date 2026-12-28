@@ -53,7 +53,7 @@
                 Confirm delete
               </button>
               <button type="button" (click)="confirmingId.set(null)">Cancel</button>
-            } @else {
+            } @else if (canDelete()) {
               <button
                 type="button"
                 [attr.aria-label]="'Delete ' + document.file_name"

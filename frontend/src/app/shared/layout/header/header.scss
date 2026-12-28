@@ -19,8 +19,17 @@ app-status-badge {
   margin-left: auto;
 }
 
+.user {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.secondary {
+  white-space: nowrap;
+}
+
 /* The menu button is only needed when the sidebar is hidden on small screens. */
-button {
+.menu {
   display: none;
   margin-left: -10px;
   padding: 10px;

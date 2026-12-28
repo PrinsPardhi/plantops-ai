@@ -20,7 +20,7 @@ from app.config.settings import Settings
 from app.core.exceptions import AppError
 from app.core.resources import Resources
 from app.evaluation.graph_demo import PreparedExtractions
-from tests.conftest import SAMPLE_DATA, upload
+from tests.conftest import SAMPLE_DATA, sign_in, upload
 from tests.fakes import FakeChat
 
 MULTI_HOP = "Which other machines contain the component that caused incident INC-2026-0140?"
@@ -219,7 +219,7 @@ def test_filters_also_apply_to_the_graph(client: TestClient, ids: dict[str, str]
 def test_other_tenants_see_nothing(
     client: TestClient, settings: Settings, ids: dict[str, str]
 ) -> None:
-    settings.default_tenant_id = f"test-{uuid4()}"
+    sign_in(client, settings, tenant_id=f"test-{uuid4()}", email="other@example.com")
 
     assert get(client, "entities", text="EL-8") == []
     assert get(client, "relationships", key="EL-8") == []

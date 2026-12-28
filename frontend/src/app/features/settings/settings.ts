@@ -1,17 +1,20 @@
-import { Component } from '@angular/core';
-import { EmptyState } from '../../shared/ui/empty-state/empty-state';
+import { Component, inject } from '@angular/core';
+import { AuthService } from '../../core/auth/auth.service';
 import { PageHeader } from '../../shared/ui/page-header/page-header';
+import { ChangePassword } from './change-password/change-password';
+import { UserManagement } from './user-management/user-management';
 
 @Component({
   selector: 'app-settings',
-  imports: [EmptyState, PageHeader],
+  imports: [ChangePassword, PageHeader, UserManagement],
   template: `
-    <app-page-header heading="Settings" description="Configure your workspace." />
-    <app-empty-state
-      icon="settings"
-      heading="Settings are not available yet"
-      message="Workspace preferences will appear here once user accounts exist."
-    />
+    <app-page-header heading="Settings" description="Your account and the users of your plant." />
+    <app-change-password />
+    @if (auth.canManageUsers()) {
+      <app-user-management />
+    }
   `,
 })
-export class Settings {}
+export class Settings {
+  protected readonly auth = inject(AuthService);
+}

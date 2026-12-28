@@ -8,6 +8,7 @@ from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import URL
 
+from app.config.auth import AuthSettings
 from app.config.graph import GraphSettings
 from app.config.retrieval import RetrievalSettings
 
@@ -44,7 +45,7 @@ class Settings(BaseSettings):
     # Lists are written as JSON in the environment: ["http://localhost:4200"]
     cors_origins: list[str] = ["http://localhost:4200"]
 
-    # Every document belongs to a tenant. Until sign-in exists, everyone uses this one.
+    # Used by the command that creates the first admin. Requests use the tenant of their user.
     default_tenant_id: str = Field("default", min_length=1, max_length=64)
 
     # PostgreSQL. A full database_url wins over the separate parts.
@@ -90,6 +91,7 @@ class Settings(BaseSettings):
     # written by the language model, which costs one call per document section.
     chunk_context: Literal["template", "model"] = "template"
 
+    auth: AuthSettings = AuthSettings()
     retrieval: RetrievalSettings = RetrievalSettings()
     graph: GraphSettings = GraphSettings()
 

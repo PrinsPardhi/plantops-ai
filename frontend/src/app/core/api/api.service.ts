@@ -29,6 +29,10 @@ export class ApiService {
     return this.http.post<T>(this.url(path), body).pipe(catchError(rethrowAsApiError));
   }
 
+  patch<T>(path: string, body: unknown): Observable<T> {
+    return this.http.patch<T>(this.url(path), body).pipe(catchError(rethrowAsApiError));
+  }
+
   delete(path: string): Observable<void> {
     return this.http.delete<void>(this.url(path)).pipe(catchError(rethrowAsApiError));
   }

@@ -1,5 +1,6 @@
 <button
   type="button"
+  class="menu"
   aria-label="Toggle navigation"
   aria-controls="sidebar"
   [attr.aria-expanded]="menuOpen()"
@@ -9,3 +10,5 @@
 </button>
 <p>Manufacturing knowledge platform</p>
 <app-status-badge role="status" [state]="apiStatus().state" />
+<span class="user">{{ auth.user()?.email }}</span>
+<button type="button" class="secondary" (click)="auth.signOut()">Sign out</button>
