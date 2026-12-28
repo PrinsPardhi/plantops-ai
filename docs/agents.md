@@ -32,6 +32,9 @@ supervisor -> draft_task -> wait_for_approval -> save_task -> END
 | Reviewer | `reviewer.py` | Removes unsupported findings or asks for more evidence | Yes |
 | Task planner | `task_planner.py` | Drafts a maintenance task for approval | Yes |
 
+The first three evidence agents (research, SQL and graph) can also use a tool of an MCP server instead of
+their own search. The supervisor decides that for each task. See [MCP](mcp.md).
+
 `answer.py` puts the confirmed findings together without a language model. Rewriting them could add
 claims that nobody has reviewed.
 

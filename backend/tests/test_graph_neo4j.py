@@ -249,6 +249,30 @@ def test_graph_agent_finds_connections_and_shared_failures(
     assert "INC-2026-0093 RELATED_TO coolant filter F-90" in evidence or "F-90" in evidence
 
 
+def test_graph_tools_of_the_mcp_server(
+    client: TestClient, resources: Resources, ids: dict[str, str]
+) -> None:
+    assert resources.mcp_client is not None
+    assert client.portal is not None
+    tools = resources.mcp_client.for_user(client.headers["Authorization"].split()[1])
+    found = {tool.name: tool for tool in client.portal.call(tools.discover).tools}
+
+    def call(name: str, **arguments: str) -> dict[str, Any]:
+        assert client.portal is not None
+        return client.portal.call(tools.call, found[name], arguments)
+
+    components = call("find_related_components", entity="INC-2026-0127")
+    incident = call("find_incident_relationships", incident="inc-2026-0127")
+    machines = call("find_machine_connections", first_machine="EL-8", second_machine="EL-9")
+
+    assert any("F-80" in name for name in components["components"])
+    assert incident["machines"] == ["EL-8"]
+    assert machines["connected"] is True
+    assert {"EL-8", "EL-9"} <= set(machines["shared_failures"][0]["machines"])
+    with pytest.raises(AppError, match="does not contain"):
+        call("find_incident_relationships", incident="INC-1999-0001")
+
+
 def test_filters_also_apply_to_the_graph(client: TestClient, ids: dict[str, str]) -> None:
     allowed = ids["Incident INC-2026-0140.txt"]
 

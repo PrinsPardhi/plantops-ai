@@ -14,6 +14,7 @@ from app.core.exceptions import register_exception_handlers
 from app.core.logging import configure_logging
 from app.core.middleware import REQUEST_ID_HEADER, RequestContextMiddleware
 from app.core.resources import Resources, create_resources
+from app.mcp.app import McpServers
 from app.services.document_service import fail_interrupted_documents
 
 logger = logging.getLogger(__name__)
@@ -29,11 +30,14 @@ def create_app(settings: Settings | None = None, resources: Resources | None = N
         """Code before ``yield`` runs at startup, code after it at shutdown."""
         app.state.resources = resources or create_resources(resolved)
         await _clean_up_after_restart(app.state.resources)
-        yield
+        async with mcp_servers.run():
+            yield
         await app.state.resources.close()
 
     app = FastAPI(title=resolved.app_name, version=resolved.app_version, lifespan=lifespan)
     app.dependency_overrides[get_settings] = lambda: resolved
+    # The resources only exist after the startup, so the servers ask for them when needed.
+    mcp_servers = McpServers(resolved, get_resources=lambda: app.state.resources)
 
     # The middleware added last runs first, so CORS headers are also set on error responses.
     app.add_middleware(RequestContextMiddleware)
@@ -47,6 +51,7 @@ def create_app(settings: Settings | None = None, resources: Resources | None = N
 
     register_exception_handlers(app)
     app.include_router(api_v1_router, prefix=resolved.api_v1_prefix)
+    mcp_servers.mount(app)
     return app
 
 

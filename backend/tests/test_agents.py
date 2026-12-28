@@ -54,8 +54,13 @@ class ScriptedChat(FakeChat):
             REVIEWER: [verdicts(True)],
         }
         self.calls: list[str] = []
+        # Arguments per MCP tool, for tests in which several tools run at the same time.
+        self.tool_arguments: dict[str, dict[str, Any]] = {}
 
     async def generate(self, prompt: Prompt) -> str:
+        for tool, arguments in self.tool_arguments.items():
+            if prompt.user.startswith(f"<tool>\n{tool}:"):
+                return json.dumps({"arguments": arguments})
         for agent, replies in self.replies.items():
             if prompt.system.startswith(agent):
                 self.calls.append(agent)
@@ -320,6 +325,7 @@ def run_workflow(resources: Resources, chat: ScriptedChat) -> RunWorkflow:
             # The prepared agents do not use it. It only has to exist.
             graph=object(),  # type: ignore[arg-type]
             manufacturing=ManufacturingService(resources.session_factory, "default"),
+            tools=None,
             settings=AgentSettings(retry_delay_seconds=0, **settings),
         )
 
@@ -545,6 +551,7 @@ def test_runs_survive_a_restart_in_postgresql(
             retrieval=resources.retrieval,
             graph=None,
             manufacturing=ManufacturingService(sessions, "default"),
+            tools=None,
             settings=AgentSettings(),
         )
         service = AgentService(create_workflow(checkpointer, step_timeout_seconds=20), context)

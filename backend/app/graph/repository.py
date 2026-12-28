@@ -219,6 +219,8 @@ class GraphRepository:
             WITH CASE WHEN size(k.terms) > 0
                       THEN reduce(kind = '', t IN k.terms | kind + ' ' + t) ELSE k.key END AS kind,
                  m, i, k, e, c
+            // Fixes the order inside the lists: the same question then gives the same text.
+            ORDER BY m.key, i.key, k.name
             WITH kind, collect(DISTINCT m.key) AS machines, collect(DISTINCT i.key) AS incidents,
                  collect(DISTINCT k.name) AS components,
                  collect(DISTINCT e.section_id) + collect(DISTINCT c.section_id) AS section_ids

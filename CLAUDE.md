@@ -6,13 +6,14 @@ We are building PlantOps AI, an enterprise-grade Agentic RAG and Knowledge Intel
 
 ## Current status
 
-- Phase 0 (project foundation), Phase 1 (basic RAG), Phase 2 (advanced retrieval), Phase 3 (GraphRAG) and Phase 4 (agents): code complete, automated checks pass.
+- Phase 0 (project foundation), Phase 1 (basic RAG), Phase 2 (advanced retrieval), Phase 3 (GraphRAG), Phase 4 (agents) and Phase 5 (MCP): code complete, automated checks pass.
 - The Docker Compose services start and Neo4j is tested for real. Not verified yet: the application with the real PostgreSQL and Qdrant servers, and any DeepInfra call, including the extraction of graph facts. The similarity threshold (0.4) is a starting value that needs tuning with the real embedding model.
 - The `advanced` strategy has only been tested with a fake language model, and was not part of the benchmark in `docs/benchmark.md`.
 - Phase 7, section 1 (sign-in, roles, tenant isolation) is complete. New routes belong under `protected` in `api/v1/router.py`. Failed sign-ins are not limited yet; that belongs to the rate limiting in Phase 7, section 3.
 - The agents have only been tested with prepared model replies. The manufacturing tables contain fictional data from `app.manufacturing.load_sample_data`.
-- Phases 5 to 7 are approved, one after the other. The Celery queue (Phase 7, section 2) comes before Phase 6.
-- Setup commands are in `README.md`; the structure and decisions are in `docs/architecture.md`, `docs/retrieval.md`, `docs/graph.md` and `docs/agents.md`.
+- MCP servers are mounted under `/mcp/<name>/` and use the API's sign-in token. New tools go through `ToolServices.open()`, and agents may only use tools listed in `AGENT_TOOLS`.
+- Phases 6 and 7 are approved, one after the other. The Celery queue (Phase 7, section 2) comes before Phase 6.
+- Setup commands are in `README.md`; the structure and decisions are in `docs/architecture.md`, `docs/retrieval.md`, `docs/graph.md`, `docs/agents.md` and `docs/mcp.md`.
 
 Update this section at the end of every phase.
 

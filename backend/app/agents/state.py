@@ -13,6 +13,7 @@ from uuid import UUID
 
 from app.ai.interfaces import ChatProvider
 from app.config.agents import AgentSettings
+from app.mcp.client import UserTools
 from app.retrieval.pipeline import RetrievalPipeline
 from app.services.graph_service import GraphService
 from app.services.manufacturing_service import ManufacturingService
@@ -51,6 +52,8 @@ class Task(TypedDict):
 
     agent: str
     instruction: str
+    # Name of an MCP tool. None: the agent uses its own search.
+    tool: str | None
 
 
 class Evidence(TypedDict):
@@ -142,4 +145,6 @@ class AgentContext:
     # None if the knowledge graph is switched off.
     graph: GraphService | None
     manufacturing: ManufacturingService
+    # None if MCP is switched off.
+    tools: UserTools | None
     settings: AgentSettings

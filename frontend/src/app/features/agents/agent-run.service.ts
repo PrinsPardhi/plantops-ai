@@ -51,7 +51,9 @@ export class AgentRunService {
   }
 
   private resume(body: { readonly approved?: boolean }): void {
-    this.change({ state: 'running', draft: null, error: null });
+    // Steps that did not finish are repeated and reported again.
+    const steps = this.run()?.steps.filter((step) => !isOpen(step)) ?? [];
+    this.change({ state: 'running', draft: null, error: null, steps });
     this.listen(`${PATH}/${this.run()?.id}/resume`, body);
   }
 
@@ -99,20 +101,16 @@ function updateSteps(
   steps: readonly Step[],
   event: Extract<AgentEvent, { type: 'step' }>,
 ): readonly Step[] {
-  const { agent, status, message, sources } = event;
+  const { agent, task_id: taskId, tool, status, message, sources } = event;
+  const isSame = (step: Step) => step.agent === agent && step.taskId === taskId && isOpen(step);
   if (status === 'running') {
-    // After an error, the repeated step takes the place of the one that did not finish.
-    const finished = steps.filter((step) => step.agent !== agent || !isOpen(step));
-    const isParallel = agent === 'research' || agent === 'sql' || agent === 'graph';
+    // The backend can repeat a step. It then takes the place of the one that did not finish.
     return [
-      ...(isParallel ? steps : finished),
-      { agent, status, task: message, result: '', sources },
+      ...steps.filter((step) => !isSame(step)),
+      { agent, taskId, tool, status, task: message, result: '', sources },
     ];
   }
-  const index = steps.findIndex((step) => step.agent === agent && isOpen(step));
-  return steps.map((step, position) =>
-    position === index ? { ...step, status, result: message, sources } : step,
-  );
+  return steps.map((step) => (isSame(step) ? { ...step, status, result: message, sources } : step));
 }
 
 function isOpen(step: Step): boolean {

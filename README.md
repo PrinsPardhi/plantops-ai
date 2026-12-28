@@ -2,7 +2,7 @@
 
 An agentic RAG and knowledge intelligence platform for manufacturing operations.
 
-**Status: Phase 4, agents.** Upload manufacturing documents, ask questions and get
+**Status: Phase 5, tools with MCP.** Upload manufacturing documents, ask questions and get
 answers that are based only on those documents, with citations. If the documents do not contain the
 answer, the assistant says so. The search combines meaning and exact words, reranks the results and
 can split complex questions. A knowledge graph connects machines, components and incidents across
@@ -10,6 +10,9 @@ documents.
 
 For harder questions, a team of agents searches documents, manufacturing data and the graph, and
 reviews the answer. Agents can propose maintenance tasks, which are only saved after your approval.
+
+The same services are also available as tools through the Model Context Protocol (MCP), for the agents
+and for other MCP clients.
 
 Users sign in and have a role. Each plant (tenant) only sees its own documents.
 
@@ -187,6 +190,7 @@ All requests except the sign-in and the health check need a token.
 | `POST /api/v1/chat/stream` | Get the answer while it is written (server-sent events) |
 | `POST /api/v1/agents/runs` | Let the agents answer a question (server-sent events) |
 | `POST /api/v1/agents/runs/{run_id}/resume` | Approve or reject a task, or continue after an error |
+| `/mcp/{server}/` | MCP servers `documents`, `database`, `graph` and `maintenance`. See [MCP](docs/mcp.md) |
 | `POST /api/v1/documents/{document_id}/graph` | Build the knowledge graph of a document again |
 | `GET /api/v1/graph/...` | [Explore the knowledge graph](docs/graph.md#api) |
 | `POST /api/v1/search` | Get the matching chunks with scores and diagnostics |
@@ -215,7 +219,7 @@ running Neo4j or PostgreSQL and are skipped without them. They remove what they 
 | `backend/` | FastAPI application, database migrations and tests |
 | `infrastructure/docker/` | Docker Compose file for PostgreSQL, Redis, Qdrant and Neo4j |
 | `sample-data/` | Fictional documents to try the application |
-| `docs/` | [Architecture](docs/architecture.md), [retrieval](docs/retrieval.md), [knowledge graph](docs/graph.md), [agents](docs/agents.md) and [benchmark](docs/benchmark.md) |
+| `docs/` | [Architecture](docs/architecture.md), [retrieval](docs/retrieval.md), [knowledge graph](docs/graph.md), [agents](docs/agents.md), [MCP](docs/mcp.md) and [benchmark](docs/benchmark.md) |
 | `scripts/` | Developer scripts |
 
 ## Configuration

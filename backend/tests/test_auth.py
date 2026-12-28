@@ -96,7 +96,7 @@ def test_invalid_tokens_are_refused(client: TestClient, settings: Settings) -> N
     without_expiry = {name: value for name, value in claims.items() if name != "exp"}
     tokens = {
         "other secret": jwt.encode(claims, "x" * 40, algorithm="HS256"),
-        "unsigned": jwt.encode(claims, None, algorithm="none"),
+        "unsigned": jwt.encode(claims, "", algorithm="none"),
         "expired": jwt.encode({**claims, "exp": now - timedelta(seconds=1)}, secret, "HS256"),
         "never expires": jwt.encode(without_expiry, secret, "HS256"),
         "unknown user": jwt.encode({**claims, "sub": str(uuid4())}, secret, "HS256"),

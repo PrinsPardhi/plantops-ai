@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field
 class AgentSettings(BaseModel):
     # How often evidence may be gathered. After that, the answer uses what is confirmed.
     max_rounds: int = Field(2, ge=1, le=5)
-    max_tasks: int = Field(4, ge=1, le=8)
+    max_tasks: int = Field(6, ge=1, le=10)
     # Attempts of an agent if the cause is temporary, such as a timeout.
     tool_attempts: int = Field(2, ge=1, le=5)
     retry_delay_seconds: float = Field(0.5, ge=0, le=10)

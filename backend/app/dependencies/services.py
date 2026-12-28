@@ -87,6 +87,9 @@ def get_agent_service_factory(
             if resources.graph
             else None,
             manufacturing=ManufacturingService(resources.session_factory, user.tenant_id),
+            tools=resources.mcp_client.for_user(user.token.get_secret_value())
+            if resources.mcp_client
+            else None,
             settings=settings.agents,
         )
         return AgentService(resources.agent_workflow, context)

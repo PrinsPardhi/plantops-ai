@@ -35,6 +35,15 @@ class DocumentRepository:
         )
         return (await self._session.scalars(query)).all()
 
+    async def list_names(self) -> list[tuple[UUID, str]]:
+        """IDs and names of all documents that can be searched, newest first."""
+        query = (
+            select(Document.id, Document.file_name)
+            .where(Document.tenant_id == self._tenant_id, Document.status == DocumentStatus.READY)
+            .order_by(Document.created_at.desc(), Document.id)
+        )
+        return [(row.id, row.file_name) for row in await self._session.execute(query)]
+
     async def count(self) -> int:
         query = select(func.count()).where(Document.tenant_id == self._tenant_id)
         return await self._session.scalar(query) or 0

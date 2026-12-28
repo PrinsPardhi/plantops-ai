@@ -8,12 +8,14 @@ import asyncio
 import logging
 from collections.abc import Awaitable, Callable
 from typing import Any, Protocol
+from uuid import uuid4
 
 from langgraph.runtime import Runtime
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.agents.events import StepEvent, StepStatus
 from app.agents.state import AgentContext, AgentError, AgentName, Evidence, WorkerInput
+from app.agents.tools import gather_with_tool
 from app.core.exceptions import AppError
 
 logger = logging.getLogger(__name__)
@@ -35,10 +37,19 @@ def is_temporary(error: Exception) -> bool:
 def create_worker(agent: AgentName, gather: Gather) -> WorkerNode:
     async def worker(state: WorkerInput, runtime: Runtime[AgentContext]) -> dict[str, Any]:
         settings = runtime.context.settings
+        tool = state["task"]["tool"]
+        task_id = uuid4().hex
 
         def report(status: StepStatus, message: str, sources: list[str] | None = None) -> None:
             runtime.stream_writer(
-                StepEvent(agent=agent, status=status, message=message, sources=sources or [])
+                StepEvent(
+                    agent=agent,
+                    task_id=task_id,
+                    tool=tool,
+                    status=status,
+                    message=message,
+                    sources=sources or [],
+                )
             )
 
         report(StepStatus.RUNNING, state["task"]["instruction"])
@@ -46,7 +57,10 @@ def create_worker(agent: AgentName, gather: Gather) -> WorkerNode:
         while True:
             try:
                 async with asyncio.timeout(settings.tool_timeout_seconds):
-                    evidence = await gather(state, runtime.context)
+                    if tool:
+                        evidence = await gather_with_tool(tool, state, runtime.context)
+                    else:
+                        evidence = await gather(state, runtime.context)
                 break
             # TimeoutError is an OSError.
             except (AppError, SQLAlchemyError, OSError) as error:

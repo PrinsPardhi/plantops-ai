@@ -27,6 +27,7 @@ from app.ingestion.contextualization import (
     TemplateContextualizer,
 )
 from app.ingestion.pipeline import IngestionPipeline
+from app.mcp.client import McpToolClient
 from app.retrieval.dense import DenseRetriever
 from app.retrieval.parent_context import ParentContextLoader
 from app.retrieval.pipeline import RetrievalPipeline
@@ -52,6 +53,8 @@ class Resources:
     graph_indexer: GraphIndexer | None
     agent_workflow: AgentWorkflow
     checkpointer: BaseCheckpointSaver[str]
+    # None if MCP is switched off.
+    mcp_client: McpToolClient | None
 
     async def close(self) -> None:
         if isinstance(self.checkpointer, ThreadedPostgresSaver):
@@ -123,6 +126,9 @@ def create_resources(
     return Resources(
         engine=engine,
         checkpointer=checkpointer,
+        mcp_client=McpToolClient(settings.mcp, settings.mcp_server_names)
+        if settings.mcp.enabled
+        else None,
         agent_workflow=create_workflow(
             checkpointer, step_timeout_seconds=settings.agents.step_timeout_seconds
         ),

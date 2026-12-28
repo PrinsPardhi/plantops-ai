@@ -32,6 +32,10 @@ class PlanEvent(BaseModel):
 class StepEvent(BaseModel):
     type: Literal["step"] = "step"
     agent: AgentName
+    # Tells apart several tasks of the same agent that run at the same time.
+    task_id: str = ""
+    # Name of the MCP tool that the agent uses.
+    tool: str | None = None
     status: StepStatus
     message: str
     # Titles of the evidence that was found.

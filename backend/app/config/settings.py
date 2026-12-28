@@ -11,6 +11,7 @@ from sqlalchemy import URL
 from app.config.agents import AgentSettings
 from app.config.auth import AuthSettings
 from app.config.graph import GraphSettings
+from app.config.mcp import McpSettings
 from app.config.retrieval import RetrievalSettings
 
 # settings.py -> config -> app -> backend -> plantops-ai
@@ -39,7 +40,7 @@ class Settings(BaseSettings):
 
     # Application
     app_name: str = "PlantOps AI"
-    app_version: str = "0.5.0"
+    app_version: str = "0.6.0"
     environment: Literal["development", "test", "production"] = "development"
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
     api_v1_prefix: str = "/api/v1"
@@ -96,6 +97,7 @@ class Settings(BaseSettings):
     retrieval: RetrievalSettings = RetrievalSettings()
     graph: GraphSettings = GraphSettings()
     agents: AgentSettings = AgentSettings()
+    mcp: McpSettings = McpSettings()
 
     @property
     def embedding_model(self) -> str:
@@ -103,6 +105,14 @@ class Settings(BaseSettings):
         if self.embedding_provider == "local":
             return self.local_embedding_model
         return self.deepinfra_embedding_model or "unconfigured"
+
+    @property
+    def mcp_server_names(self) -> list[str]:
+        """The MCP servers that exist with these settings."""
+        if not self.mcp.enabled:
+            return []
+        graph = ["graph"] if self.graph.enabled else []
+        return ["documents", "database", "maintenance", *graph]
 
     @property
     def sqlalchemy_url(self) -> str:

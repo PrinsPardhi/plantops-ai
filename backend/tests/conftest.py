@@ -9,6 +9,7 @@ import socket
 from collections.abc import Iterator
 from pathlib import Path
 
+import httpx2
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -82,7 +83,11 @@ def resources(
 
 @pytest.fixture
 def app(settings: Settings, resources: Resources) -> FastAPI:
-    return create_app(settings, resources)
+    app = create_app(settings, resources)
+    if resources.mcp_client:
+        # The agents reach the MCP servers of this application without a network.
+        resources.mcp_client.transport = httpx2.ASGITransport(app=app)
+    return app
 
 
 @pytest.fixture

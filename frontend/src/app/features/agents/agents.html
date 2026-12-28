@@ -34,6 +34,9 @@
           <span class="agent">{{ agentLabels[step.agent] }}</span>
           <div>
             <p>{{ step.task }}</p>
+            @if (step.tool) {
+              <p class="note">Tool: {{ step.tool }}</p>
+            }
             @if (step.result) {
               <p class="note">{{ step.result }}</p>
             }

@@ -34,6 +34,8 @@ export type AgentEvent =
   | {
       readonly type: 'step';
       readonly agent: AgentName;
+      readonly task_id: string;
+      readonly tool: string | null;
       readonly status: StepStatus;
       readonly message: string;
       readonly sources: readonly string[];
@@ -45,6 +47,10 @@ export type AgentEvent =
 /** One piece of work of an agent, as shown on the page. */
 export interface Step {
   readonly agent: AgentName;
+  /** Tells apart several tasks of the same agent. */
+  readonly taskId: string;
+  /** Name of the MCP tool that the agent uses. */
+  readonly tool: string | null;
   readonly status: StepStatus;
   /** What the agent was asked to do. */
   readonly task: string;

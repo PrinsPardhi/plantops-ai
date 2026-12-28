@@ -11,6 +11,7 @@ from app.core.exceptions import AppError
 from app.graph.repository import GraphRepository, GraphUnavailableError
 from app.ingestion.validation import clean_file_name, validate_file
 from app.models.document import Document, DocumentStatus, GraphStatus
+from app.models.document_section import DocumentSection
 from app.repositories.document_repository import DocumentRepository, fail_unfinished_documents
 from app.repositories.section_repository import SectionRepository
 from app.retrieval.search_index import SearchIndex
@@ -80,6 +81,10 @@ class DocumentService:
                 "The document does not exist.", code="document_not_found", status_code=404
             )
         return document
+
+    async def read(self, document_id: UUID) -> tuple[Document, Sequence[DocumentSection]]:
+        document = await self.get(document_id)
+        return document, await self._sections.list_for_document(document_id)
 
     async def start_graph_rebuild(self, document_id: UUID) -> Document:
         """Check that the graph may be built again. GraphIndexer does the slow work."""

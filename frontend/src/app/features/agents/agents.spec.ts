@@ -24,8 +24,10 @@ function step(
   status: StepStatus,
   message = '',
   sources: string[] = [],
+  task_id = '',
+  tool: string | null = null,
 ): AgentEvent {
-  return { type: 'step', agent, status, message, sources };
+  return { type: 'step', agent, task_id, tool, status, message, sources };
 }
 
 describe('Agents', () => {
@@ -98,6 +100,27 @@ describe('Agents', () => {
     expect(element.querySelector('details')?.textContent).toContain('Manufacturing data');
     expect(element.textContent).toContain('The reviewer removed statements');
     expect(element.querySelector('.problem')?.textContent).toContain('It did not respond.');
+  });
+
+  it('keeps parallel tasks of the same agent apart', () => {
+    start('Which SOP?');
+
+    respond(
+      RUNS,
+      STARTED,
+      step('research', 'running', 'First', [], 'a', 'get_maintenance_sop'),
+      step('research', 'running', 'Second', [], 'b'),
+      step('research', 'done', 'Sources found: 1', ['SOP.md'], 'b'),
+      step('research', 'failed', 'Too slow', [], 'a', 'get_maintenance_sop'),
+      { type: 'done', response: ANSWER },
+    );
+
+    const [first, second] = Array.from(element.querySelectorAll('ol li'), (i) => i.textContent);
+    expect(first).toContain('First');
+    expect(first).toContain('Tool: get_maintenance_sop');
+    expect(first).toContain('Failed');
+    expect(second).toContain('SOP.md');
+    expect(second).not.toContain('Tool:');
   });
 
   it.each([
