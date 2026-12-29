@@ -72,6 +72,16 @@ describe('Sign-in', () => {
     expect(openLoginPage).not.toHaveBeenCalled();
   });
 
+  it('can show the typed password', async () => {
+    const harness = await RouterTestingHarness.create('/login');
+    const page = harness.routeNativeElement!;
+
+    page.querySelector<HTMLButtonElement>('[aria-label="Show password"]')!.click();
+    harness.detectChanges();
+
+    expect(page.querySelector<HTMLInputElement>('#password')!.type).toBe('text');
+  });
+
   it('restores the user after a reload', () => {
     sessionStorage.setItem('plantops-token', 'token-1');
     const auth = TestBed.inject(AuthService);

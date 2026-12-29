@@ -21,6 +21,7 @@ import pypdf
 from docx.table import Table
 
 from app.core.exceptions import AppError
+from app.ingestion.untrusted_text import remove_invisible
 from app.ingestion.validation import DocumentType
 
 MARKDOWN_HEADING = re.compile(r"^#{1,6}\s+(.+?)\s*#*$")
@@ -53,7 +54,10 @@ def load_document(document_type: DocumentType, content: bytes) -> LoadedDocument
         # The parsers raise many different exceptions for damaged files.
         raise DocumentLoadError("The file is damaged and cannot be read.") from error
 
-    sections = [section for section in loaded.sections if section.text.strip()]
+    cleaned = [
+        Section(remove_invisible(section.text), section.location) for section in loaded.sections
+    ]
+    sections = [section for section in cleaned if section.text.strip()]
     if not sections:
         raise DocumentLoadError(
             "No readable text was found. Scanned documents are not supported yet."

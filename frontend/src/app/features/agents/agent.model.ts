@@ -1,5 +1,6 @@
 import { ErrorDetail } from '../../core/api/api-error';
 import { TraceEvent, TraceInfo } from '../../core/quality/quality.model';
+import { TableData } from '../../shared/ui/data-chart/chart-data';
 
 /** These types mirror backend/app/agents/events.py. */
 export type AgentName =
@@ -13,6 +14,8 @@ export interface AgentSource {
   readonly title: string;
   readonly location: string | null;
   readonly excerpt: string;
+  /** The rows behind a source with manufacturing data. */
+  readonly table: TableData | null;
 }
 
 export interface AgentAnswer {

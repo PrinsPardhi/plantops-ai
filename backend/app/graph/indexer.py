@@ -12,6 +12,7 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.exceptions import AppError, RetryLaterError, is_temporary
+from app.core.request_context import tenant_id_var
 from app.graph.extraction import GraphExtractor
 from app.graph.repository import GraphRepository
 from app.graph.validation import SourceSection
@@ -51,6 +52,7 @@ class GraphIndexer:
             # A newer version may have replaced the document in the meantime.
             if document is None or document.status != DocumentStatus.READY:
                 return False
+            tenant_id_var.set(document.tenant_id)
             document.graph_status = GraphStatus.PROCESSING
             document.graph_error = None
             document.status_changed_at = datetime.now(UTC)

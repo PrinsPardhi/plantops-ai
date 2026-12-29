@@ -120,6 +120,6 @@ a separate token for each server would be the right choice.
 
 ## Known limits
 
-- Like the other agents, the choice of tools has only been tested with prepared model replies.
+- The choice of tools was tried with a real model for a few questions only.
 - Clients cannot sign in with OAuth. They need a token from `/api/v1/auth/login`, which expires.
 - The agents ask for the list of tools for every question. It is not cached.

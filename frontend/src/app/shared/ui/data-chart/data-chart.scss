@@ -1,0 +1,163 @@
+/* The colours of the lines were checked for readers with colour blindness. */
+:host {
+  --series-0: #257de0;
+  --series-1: #f47230;
+  --series-2: #00b894;
+  --series-3: #f2a600;
+
+  display: block;
+}
+
+figure {
+  max-width: 860px;
+  margin: 16px 0;
+  padding: 16px 20px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 14px;
+}
+
+.caption {
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+figcaption .caption {
+  margin-left: 10px;
+}
+
+select {
+  width: auto;
+  padding: 5px 10px;
+  font-size: 14px;
+}
+
+.bars {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  display: grid;
+  grid-template-columns: minmax(70px, 24%) 1fr;
+  align-items: center;
+  gap: 12px;
+}
+
+.label {
+  overflow: hidden;
+  font-size: 14px;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The space on the right is for the value behind the longest bar. */
+.track {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-right: 90px;
+  border-left: 1px solid var(--color-control);
+}
+
+.bar {
+  flex: none;
+  height: 20px;
+  border-radius: 0 4px 4px 0;
+  background: var(--color-link);
+}
+
+.value {
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+svg {
+  display: block;
+  width: 100%;
+  touch-action: pan-y;
+}
+
+.grid {
+  stroke: var(--color-border);
+}
+
+.pointer {
+  stroke: var(--color-control);
+}
+
+text {
+  fill: var(--color-text-muted);
+  font-size: 12px;
+}
+
+.tick {
+  text-anchor: end;
+}
+
+.time {
+  text-anchor: middle;
+}
+
+path {
+  fill: none;
+  stroke: var(--series);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+circle {
+  fill: var(--series);
+  stroke: var(--color-surface);
+  stroke-width: 2;
+}
+
+.series-0 {
+  --series: var(--series-0);
+}
+
+.series-1 {
+  --series: var(--series-1);
+}
+
+.series-2 {
+  --series: var(--series-2);
+}
+
+.series-3 {
+  --series: var(--series-3);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 20px;
+  margin-top: 8px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--series);
+}

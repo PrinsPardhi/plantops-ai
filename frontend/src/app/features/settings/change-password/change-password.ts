@@ -7,9 +7,9 @@ import { MIN_PASSWORD_LENGTH } from '../../../core/auth/user.model';
 @Component({
   selector: 'app-change-password',
   template: `
-    <section class="panel">
+    <section class="card">
       <h2>Your password</h2>
-      <p>You are signed in as {{ auth.user()?.email }} ({{ auth.user()?.role }}).</p>
+      <p class="note">You are signed in as {{ auth.user()?.email }} ({{ auth.user()?.role }}).</p>
       <form #form (submit)="change($event, form, current.value, next.value)">
         <div>
           <label for="current-password">Current password</label>
@@ -37,7 +37,7 @@ import { MIN_PASSWORD_LENGTH } from '../../../core/auth/user.model';
         <button type="submit" class="primary">Change password</button>
       </form>
       @if (message(); as text) {
-        <p role="status">{{ text }}</p>
+        <p role="status" class="success">{{ text }}</p>
       }
       @if (error(); as text) {
         <p class="error" role="alert">{{ text }}</p>

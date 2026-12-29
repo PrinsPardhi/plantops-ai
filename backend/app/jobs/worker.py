@@ -11,7 +11,6 @@ import contextvars
 import logging
 import time
 from collections.abc import Awaitable, Callable
-from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID
 
@@ -29,7 +28,7 @@ from app.core.resources import Resources, create_resources
 from app.jobs.queue import BUILD_GRAPH, PROCESS_DOCUMENT, create_celery
 from app.observability.metrics import JOB_DURATION, JOBS
 from app.observability.tracing import configure_tracing
-from app.repositories.document_repository import find_stuck_jobs
+from app.repositories.document_repository import find_stuck_jobs, get_lost_limit
 
 logger = logging.getLogger(__name__)
 
@@ -116,7 +115,7 @@ async def requeue_stuck_jobs(celery: Celery, settings: Settings) -> int:
     A job that is still waiting in the queue may be sent twice. That is harmless, because a
     document can only be claimed once.
     """
-    before = datetime.now(UTC) - timedelta(seconds=2 * settings.queue.job_timeout_seconds)
+    before = get_lost_limit(settings.queue.job_timeout_seconds)
     engine = create_async_engine(settings.sqlalchemy_url)
     try:
         async with AsyncSession(engine) as session:

@@ -177,6 +177,7 @@ def _to_answer(state: dict[str, Any]) -> AgentAnswer:
                 location=evidence[number - 1]["location"],
                 excerpt=evidence[number - 1]["text"],
                 document_id=evidence[number - 1]["document_id"],
+                table=evidence[number - 1].get("table"),
             )
             for number in state["citations"]
         ],

@@ -7,34 +7,11 @@ const LABELS: Record<ApiStatus['state'], string> = {
   offline: 'API offline',
 };
 
-/** Shows the API state as text plus colour, so it does not rely on colour alone. */
+/** Shows the API state. The global style "pill" adds the colour. */
 @Component({
   selector: 'app-status-badge',
-  template: `<span class="dot"></span>{{ label() }}`,
-  host: { '[class]': 'state()' },
-  styles: `
-    :host {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      color: var(--color-text-muted);
-      font-size: 14px;
-      font-weight: 600;
-      white-space: nowrap;
-    }
-    :host(.online) {
-      color: var(--color-ok);
-    }
-    :host(.offline) {
-      color: var(--color-error);
-    }
-    .dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: currentColor;
-    }
-  `,
+  template: `{{ label() }}`,
+  host: { class: 'pill', '[class]': 'state()' },
 })
 export class StatusBadge {
   readonly state = input.required<ApiStatus['state']>();

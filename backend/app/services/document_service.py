@@ -2,7 +2,7 @@
 
 import hashlib
 from collections.abc import Sequence
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from uuid import UUID
 
 from sqlalchemy import delete
@@ -16,7 +16,11 @@ from app.jobs.queue import JobQueue
 from app.models.document import Document, DocumentStatus, GraphStatus
 from app.models.document_file import DocumentFile
 from app.models.document_section import DocumentSection
-from app.repositories.document_repository import DocumentRepository, fail_unfinished_documents
+from app.repositories.document_repository import (
+    DocumentRepository,
+    fail_unfinished_documents,
+    get_lost_limit,
+)
 from app.repositories.section_repository import SectionRepository
 from app.retrieval.search_index import SearchIndex
 
@@ -200,8 +204,7 @@ class DocumentService:
             DocumentStatus.PENDING,
             DocumentStatus.PROCESSING,
         ) or (document.graph_status == GraphStatus.PROCESSING)
-        limit = timedelta(seconds=2 * self._job_timeout_seconds)
-        return is_unfinished and changed_at < datetime.now(UTC) - limit
+        return is_unfinished and changed_at < get_lost_limit(self._job_timeout_seconds)
 
 
 async def fail_interrupted_documents(session: AsyncSession) -> None:

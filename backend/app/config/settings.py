@@ -2,15 +2,17 @@
 
 from functools import lru_cache
 from pathlib import Path
-from typing import Literal
+from typing import Literal, Self
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import URL
 
 from app.config.agents import AgentSettings
 from app.config.auth import AuthSettings
 from app.config.graph import GraphSettings
+from app.config.limits import LimitSettings
+from app.config.llm_fallback import LlmFallbackSettings
 from app.config.mcp import McpSettings
 from app.config.observability import ObservabilitySettings
 from app.config.queue import QueueSettings
@@ -42,7 +44,7 @@ class Settings(BaseSettings):
 
     # Application
     app_name: str = "PlantOps AI"
-    app_version: str = "0.8.0"
+    app_version: str = "0.9.0"
     environment: Literal["development", "test", "production"] = "development"
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
     api_v1_prefix: str = "/api/v1"
@@ -54,14 +56,22 @@ class Settings(BaseSettings):
 
     # PostgreSQL. A full database_url wins over the separate parts.
     database_url: str | None = None
-    postgres_host: str = Field("localhost", validation_alias="POSTGRES_HOST")
+    # Not "localhost": Windows tries IPv6 first, which costs 2 seconds for every new connection.
+    postgres_host: str = Field("127.0.0.1", validation_alias="POSTGRES_HOST")
     postgres_port: int = Field(5432, validation_alias="POSTGRES_PORT")
     postgres_db: str = Field("plantops", validation_alias="POSTGRES_DB")
     postgres_user: str = Field("plantops", validation_alias="POSTGRES_USER")
     postgres_password: SecretStr = Field(SecretStr(""), validation_alias="POSTGRES_PASSWORD")
+    # Connections per process that stay open, and how many more are allowed for a short time.
+    # All processes together must stay below max_connections of PostgreSQL (100 by default).
+    database_pool_size: int = Field(10, ge=1, le=100)
+    database_max_overflow: int = Field(10, ge=0, le=100)
+    # Longest wait for a free connection, and for one query.
+    database_pool_timeout_seconds: float = Field(5, gt=0)
+    database_query_timeout_seconds: float = Field(30, gt=0)
 
     # Qdrant. ":memory:" runs it inside the backend process, without saving anything.
-    qdrant_url: str = "http://localhost:6333"
+    qdrant_url: str = "http://127.0.0.1:6333"
     qdrant_collection: str = "plantops"
 
     # Redis. A full redis_url wins over the port.
@@ -69,7 +79,7 @@ class Settings(BaseSettings):
     redis_port: int = Field(6379, validation_alias="REDIS_PORT")
 
     # Neo4j
-    neo4j_url: str = "bolt://localhost:7687"
+    neo4j_url: str = "bolt://127.0.0.1:7687"
     neo4j_user: str = "neo4j"
     neo4j_password: SecretStr = Field(SecretStr(""), validation_alias="NEO4J_PASSWORD")
 
@@ -100,12 +110,30 @@ class Settings(BaseSettings):
     chunk_context: Literal["template", "model"] = "template"
 
     auth: AuthSettings = AuthSettings()
+    limits: LimitSettings = LimitSettings()
+    llm_fallback: LlmFallbackSettings = LlmFallbackSettings()
     retrieval: RetrievalSettings = RetrievalSettings()
     graph: GraphSettings = GraphSettings()
     agents: AgentSettings = AgentSettings()
     mcp: McpSettings = McpSettings()
     queue: QueueSettings = QueueSettings()
     observability: ObservabilitySettings = ObservabilitySettings()
+
+    @model_validator(mode="after")
+    def _check_production(self) -> Self:
+        """Development forgives missing values. In production, the start has to fail instead."""
+        if self.environment != "production":
+            return self
+        missing = []
+        if self.auth.jwt_secret is None:
+            missing.append("PLANTOPS_AUTH__JWT_SECRET")
+        if not self.database_url and not self.postgres_password.get_secret_value():
+            missing.append("POSTGRES_PASSWORD")
+        if self.graph.enabled and not self.neo4j_password.get_secret_value():
+            missing.append("NEO4J_PASSWORD")
+        if missing:
+            raise ValueError(f"Required in production: {', '.join(missing)}")
+        return self
 
     @property
     def embedding_model(self) -> str:

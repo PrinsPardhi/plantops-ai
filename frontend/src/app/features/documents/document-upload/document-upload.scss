@@ -3,48 +3,57 @@
   margin-bottom: 24px;
 }
 
-.panel {
-  padding: 20px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
+.dropzone {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 28px 24px;
+  border: 2px dashed var(--color-control);
+  border-radius: var(--radius-large);
   background: var(--color-surface);
+  text-align: center;
+
+  &:hover,
+  &:focus-within {
+    border-color: var(--color-link);
+    background: var(--color-link-soft);
+  }
+
+  app-icon {
+    margin-bottom: 8px;
+    color: var(--color-link);
+  }
 }
 
 label {
+  margin: 0;
   font-size: 17px;
-  font-weight: 600;
 }
 
-p {
-  color: var(--color-text-muted);
-}
-
+/* Covers the whole area invisibly, so the browser itself handles clicks and dropped files. */
 input {
-  max-width: 100%;
-  margin-top: 12px;
-  font: inherit;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
 
-  &::file-selector-button {
-    margin-right: 12px;
-    padding: 8px 16px;
-    border: 0;
-    border-radius: var(--radius);
-    background: var(--color-link);
-    color: #ffffff;
-    font: inherit;
-    font-weight: 600;
-    cursor: pointer;
+  &:disabled {
+    cursor: progress;
   }
+}
 
-  &:disabled::file-selector-button {
-    opacity: 0.5;
-    cursor: default;
-  }
+[role='status'] {
+  color: var(--color-link);
+  font-weight: 600;
 }
 
 ul {
   margin: 12px 0 0;
-  padding: 0;
+  padding: 12px 16px;
+  border-radius: var(--radius);
+  background: var(--color-error-soft);
   color: var(--color-error);
   list-style: none;
 }

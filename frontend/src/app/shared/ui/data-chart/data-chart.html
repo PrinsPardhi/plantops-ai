@@ -1,0 +1,84 @@
+@if (chart(); as chart) {
+  <figure>
+    <figcaption>
+      <span>
+        <strong>{{ measure()?.label }}</strong>
+        <span class="caption">{{ caption() }}</span>
+      </span>
+      @if (measures().length > 1) {
+        <select aria-label="Value shown in the chart" #choice (change)="choose(choice.value)">
+          @for (item of measures(); track item.column) {
+            <option [value]="item.column">{{ item.label }}</option>
+          }
+        </select>
+      }
+    </figcaption>
+
+    @if (chart.kind === 'bar') {
+      <ul class="bars">
+        @for (bar of chart.bars; track bar.label) {
+          <li>
+            <span class="label" [title]="bar.label">{{ bar.label }}</span>
+            <span class="track"
+              ><span class="bar" [style.width.%]="bar.percent"></span
+              ><span class="value">{{ bar.text }}</span></span
+            >
+          </li>
+        }
+      </ul>
+      @if (chart.hiddenCount > 0) {
+        <p class="caption">{{ chart.hiddenCount }} more rows are only in the table.</p>
+      }
+    }
+
+    @if (lines(); as lines) {
+      <svg
+        [attr.viewBox]="lines.viewBox"
+        aria-hidden="true"
+        (pointermove)="point($event, lines.times.length)"
+        (pointerdown)="point($event, lines.times.length)"
+        (pointerleave)="leave()"
+      >
+        @for (tick of lines.ticks; track tick.y) {
+          <line
+            class="grid"
+            [attr.x1]="lines.left"
+            [attr.x2]="lines.right"
+            [attr.y1]="tick.y"
+            [attr.y2]="tick.y"
+          />
+          <text class="tick" [attr.x]="lines.left - 8" [attr.y]="tick.y + 4">{{ tick.text }}</text>
+        }
+        @for (item of lines.times; track item.text) {
+          @if (item.isLabelled) {
+            <text class="time" [attr.x]="item.x" [attr.y]="lines.bottom + 20">{{ item.text }}</text>
+          }
+        }
+        <line
+          class="pointer"
+          [attr.x1]="lines.times[time()].x"
+          [attr.x2]="lines.times[time()].x"
+          [attr.y1]="lines.top"
+          [attr.y2]="lines.bottom"
+        />
+        @for (series of lines.series; track series.name) {
+          <g [attr.class]="'series-' + $index">
+            <path [attr.d]="series.path" />
+            @if (series.points[time()] !== null) {
+              <circle [attr.cx]="lines.times[time()].x" [attr.cy]="series.points[time()]" r="5" />
+            }
+          </g>
+        }
+      </svg>
+      <p class="legend">
+        <span class="caption">{{ lines.times[time()].text }}</span>
+        @for (series of lines.series; track series.name) {
+          <span [class]="'series-' + $index">
+            <span class="swatch"></span>{{ series.name }}
+            <strong>{{ series.values[time()] ?? 'no value' }} {{ lines.unit }}</strong>
+          </span>
+        }
+      </p>
+    }
+  </figure>
+}

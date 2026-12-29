@@ -1,76 +1,75 @@
-:host {
-  display: block;
-  max-width: 860px;
+/* Fills the window, so the input stays at the bottom like in other chats. */
+.conversation {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: calc(100vh - var(--header-height) - 145px);
+}
+
+app-empty-state {
+  flex: 1;
 }
 
 .hint {
-  margin-top: 16px;
+  padding: 14px 20px;
 }
 
 form {
   position: sticky;
-  bottom: 0;
-  margin-top: 24px;
-  padding: 16px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-}
-
-label {
-  color: var(--color-text-muted);
-  font-size: 13px;
-  font-weight: 600;
-}
-
-textarea,
-select {
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  color: inherit;
-  font: inherit;
+  bottom: 16px;
+  margin-top: auto;
+  padding: 16px 20px;
+  box-shadow: var(--shadow-raised);
 }
 
 textarea {
   display: block;
-  width: 100%;
-  margin: 4px 0 12px;
-  padding: 10px 12px;
+  margin-bottom: 12px;
   resize: vertical;
 }
 
 .controls {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
+  align-items: end;
+  gap: 12px;
+
+  button {
+    min-width: 96px;
+    margin-left: auto;
+  }
 }
 
-select {
+.field {
   flex: 0 1 280px;
   min-width: 0;
-  padding: 7px 8px;
 }
 
-button {
-  margin-left: auto;
-  padding: 8px 20px;
-  border: 1px solid var(--color-link);
-  border-radius: var(--radius);
-  background: var(--color-link);
-  color: #ffffff;
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
+dl {
+  margin: 12px 0 0;
+  font-size: 14px;
+}
 
-  &:disabled {
-    opacity: 0.5;
-    cursor: default;
+dt {
+  font-weight: 600;
+
+  &.selected {
+    color: var(--color-link);
+  }
+}
+
+dd {
+  margin: 0 0 10px;
+  color: var(--color-text-muted);
+}
+
+/* On a small window, a fixed input would cover the answers. */
+@media (max-width: 600px), (max-height: 560px) {
+  .conversation {
+    min-height: 0;
   }
 
-  &.secondary {
-    background: none;
-    color: var(--color-link);
+  form {
+    position: static;
   }
 }

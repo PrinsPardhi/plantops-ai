@@ -30,6 +30,9 @@ from app.ingestion.contextualization import (
 from app.ingestion.pipeline import IngestionPipeline
 from app.jobs.queue import create_celery
 from app.jobs.runner import JobRunner
+from app.limits.counters import Counter, create_counter
+from app.limits.rate_limiter import RateLimiter
+from app.limits.token_budget import BudgetedChat
 from app.mcp.client import McpToolClient
 from app.observability.database import observe_engine
 from app.retrieval.dense import DenseRetriever
@@ -63,10 +66,13 @@ class Resources:
     checkpointer: BaseCheckpointSaver[str]
     # None if MCP is switched off.
     mcp_client: McpToolClient | None
+    counter: Counter
+    rate_limiter: RateLimiter
 
     async def close(self) -> None:
         if isinstance(self.checkpointer, ThreadedPostgresSaver):
             await self.checkpointer.close()
+        await self.counter.close()
         await self.qdrant.close()
         await self.neo4j.close()
         await self.engine.dispose()
@@ -83,10 +89,11 @@ def create_resources(
 
     Nothing connects or loads here yet: connections and models open on first use.
     """
-    chat = chat or create_chat_provider(settings)
+    counter = create_counter(settings)
+    chat = BudgetedChat(chat or create_chat_provider(settings), counter, settings.limits)
     options = settings.retrieval
 
-    engine = create_async_engine(settings.sqlalchemy_url, pool_pre_ping=True)
+    engine = _create_engine(settings)
     observe_engine(engine)
     # Keeps loaded values readable after a commit, without a hidden extra query.
     session_factory = async_sessionmaker(engine, expire_on_commit=False)
@@ -149,6 +156,8 @@ def create_resources(
         ingestion=ingestion,
         engine=engine,
         checkpointer=checkpointer,
+        counter=counter,
+        rate_limiter=RateLimiter(counter, settings.limits),
         mcp_client=McpToolClient(settings.mcp, settings.mcp_server_names)
         if settings.mcp.enabled
         else None,
@@ -174,6 +183,21 @@ def create_resources(
             graph=graph_retriever,
             settings=options,
         ),
+    )
+
+
+def _create_engine(settings: Settings) -> AsyncEngine:
+    if not settings.sqlalchemy_url.startswith("postgresql"):
+        # Tests use SQLite, which has none of these options.
+        return create_async_engine(settings.sqlalchemy_url)
+    return create_async_engine(
+        settings.sqlalchemy_url,
+        # Replaces connections that PostgreSQL closed in the meantime, for example by a restart.
+        pool_pre_ping=True,
+        pool_size=settings.database_pool_size,
+        max_overflow=settings.database_max_overflow,
+        pool_timeout=settings.database_pool_timeout_seconds,
+        connect_args={"timeout": 5, "command_timeout": settings.database_query_timeout_seconds},
     )
 
 

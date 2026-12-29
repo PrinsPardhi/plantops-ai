@@ -8,7 +8,15 @@
 >
   <app-icon name="menu" />
 </button>
-<p>Manufacturing knowledge platform</p>
+<p class="title">Manufacturing knowledge platform</p>
 <app-status-badge role="status" [state]="apiStatus().state" />
-<span class="user">{{ auth.user()?.email }}</span>
-<button type="button" class="secondary" (click)="auth.signOut()">Sign out</button>
+@if (auth.user(); as user) {
+  <div class="user">
+    <span class="avatar" aria-hidden="true">{{ user.email.charAt(0) }}</span>
+    <div class="account">
+      <p class="email">{{ user.email }}</p>
+      <p class="role">{{ user.role }}</p>
+    </div>
+  </div>
+}
+<button type="button" class="secondary small" (click)="auth.signOut()">Sign out</button>

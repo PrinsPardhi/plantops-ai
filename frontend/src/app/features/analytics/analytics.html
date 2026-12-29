@@ -5,49 +5,62 @@
 }
 
 @if (overview(); as data) {
-  <section aria-labelledby="ratings-heading">
-    <h2 id="ratings-heading">Ratings by users</h2>
-    @if (ratingCount() > 0) {
-      <p class="figure">{{ data.helpful / ratingCount() | percent }}</p>
-      <p class="note">{{ data.helpful }} of {{ ratingCount() }} rated answers were helpful.</p>
-    } @else {
-      <p class="note">No answer has been rated yet.</p>
-    }
-  </section>
-
-  <section aria-labelledby="evaluation-heading">
-    <h2 id="evaluation-heading">Latest evaluation</h2>
-    @if (data.evaluation; as evaluation) {
-      <p class="note">
-        {{ evaluation.created_at | date: 'medium' }}, {{ evaluation.question_count }} questions with
-        known answers, search method {{ evaluation.strategy }}, embeddings by
-        {{ evaluation.embedding_model }}.
-      </p>
-      <table>
-        <thead>
-          <tr>
-            <th scope="col">Metric</th>
-            <th scope="col">Value</th>
-            <th scope="col">Meaning</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (row of rows(); track row.name) {
-            <tr>
-              <th scope="row">{{ row.name }}</th>
-              <td class="value">{{ row.value | number: '1.2-2' }}</td>
-              <td>{{ row.meaning }}</td>
-            </tr>
-          }
-        </tbody>
-      </table>
-      @if (!evaluation.answer_model) {
-        <p class="note">Only the search was measured, because no language model was configured.</p>
+  <div class="grid">
+    <section class="card" aria-labelledby="ratings-heading">
+      <h2 id="ratings-heading">Ratings by users</h2>
+      @if (ratingCount() > 0) {
+        <p class="figure">{{ data.helpful / ratingCount() | percent }}</p>
+        <p class="note">{{ data.helpful }} of {{ ratingCount() }} rated answers were helpful.</p>
+      } @else {
+        <p class="note">No answer has been rated yet.</p>
       }
-    } @else {
-      <p class="note">
-        No evaluation has been saved yet. The README explains how an administrator runs one.
-      </p>
-    }
-  </section>
+    </section>
+
+    <section class="card" aria-labelledby="evaluation-heading">
+      <h2 id="evaluation-heading">Latest evaluation</h2>
+      @if (data.evaluation; as evaluation) {
+        <p class="note">
+          {{ evaluation.created_at | date: 'medium' }}, {{ evaluation.question_count }} questions
+          with known answers, search method {{ evaluation.strategy }}, embeddings by
+          {{ evaluation.embedding_model }}.
+        </p>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Metric</th>
+                <th scope="col">Value</th>
+                <th scope="col">Meaning</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of rows(); track row.name) {
+                <tr>
+                  <th scope="row">{{ row.name }}</th>
+                  <td class="value">
+                    <div>
+                      {{ row.value | number: '1.2-2' }}
+                      <span class="meter"><span [style.width.%]="row.value * 100"></span></span>
+                    </div>
+                  </td>
+                  <td>{{ row.meaning }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        @if (!evaluation.answer_model) {
+          <p class="note">
+            Only the search was measured, because no language model was configured.
+          </p>
+        }
+      } @else {
+        <p class="note">
+          No evaluation has been saved yet. The README explains how an administrator runs one.
+        </p>
+      }
+    </section>
+  </div>
+} @else if (!error()) {
+  <p role="status">Loading the measurements…</p>
 }

@@ -22,7 +22,7 @@ from tests.conftest import PASSWORD, sign_in, upload
 LOGIN = "/api/v1/auth/login"
 ME = "/api/v1/auth/me"
 USERS = "/api/v1/users"
-PUBLIC_ROUTES = {("get", "/api/v1/health"), ("post", LOGIN)}
+PUBLIC_ROUTES = {("get", "/api/v1/health"), ("get", "/api/v1/ready"), ("post", LOGIN)}
 
 
 def log_in(client: TestClient, email: str = "admin@example.com", password: str = PASSWORD) -> Any:  # noqa: ANN401

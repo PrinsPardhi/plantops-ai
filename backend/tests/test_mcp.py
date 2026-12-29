@@ -339,8 +339,12 @@ def test_agents_combine_the_results_of_several_tools(
         "Tool: get_machine_history",
         name,
     }
+    # The page draws the rows of the tool instead of showing JSON.
+    history = next(s for s in response["citations"] if s["kind"] == "data")
+    assert "downtime_hours" in history["table"]["columns"]
+    assert next(s for s in response["citations"] if s["title"] == name)["table"] is None
     # The supervisor saw the discovered tools, and the reviewer saw the results of both.
-    assert "get_production_metrics (agent sql)" in chat.prompts[0].system
+    assert "get_production_metrics (agent sql, needs: machine" in chat.prompts[0].system
     assert "clogged coolant filter F-80" in chat.prompts[-1].user
 
 
@@ -420,6 +424,12 @@ def test_wrong_arguments_are_corrected_or_reported(client: TestClient, chat: Scr
         {"arguments": {"machine": "EL-8"}},
     ]
     corrected = run(client)
+    first, second = (p for p in chat.prompts if p.system.startswith(TOOL_ARGUMENTS))
+    # The provider can enforce the exact arguments, and the second attempt knows what was wrong.
+    assert first.json_schema is not None
+    assert "machine" in first.json_schema["properties"]["arguments"]["required"]
+    assert "no machine EL-99" not in first.user
+    assert "no machine EL-99" in second.user
 
     chat.replies[TOOL_ARGUMENTS] = [{"arguments": {"machine": "EL-99"}}]
     failed = run(client)

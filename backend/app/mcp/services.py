@@ -11,6 +11,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.config.settings import Settings
 from app.core.exceptions import AppError
+from app.core.request_context import tenant_id_var
 from app.core.resources import Resources
 from app.mcp.auth import get_current_tenant
 from app.services.document_service import DocumentService
@@ -49,6 +50,8 @@ class ToolServices:
                 resources.session_factory() as session,
             ):
                 tenant_id = get_current_tenant()
+                tenant_id_var.set(tenant_id)
+                await resources.rate_limiter.check_tool_call(tenant_id)
                 rag = RagService(
                     retrieval=resources.retrieval, chat=resources.chat, tenant_id=tenant_id
                 )

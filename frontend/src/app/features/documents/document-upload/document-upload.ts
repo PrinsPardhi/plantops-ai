@@ -3,6 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { catchError, concatMap, EMPTY, finalize, from, tap } from 'rxjs';
 import { ApiError } from '../../../core/api/api-error';
 import { DocumentService } from '../../../core/documents/document.service';
+import { Icon } from '../../../shared/ui/icon/icon';
 
 interface FailedUpload {
   readonly fileName: string;
@@ -11,6 +12,7 @@ interface FailedUpload {
 
 @Component({
   selector: 'app-document-upload',
+  imports: [Icon],
   templateUrl: './document-upload.html',
   styleUrl: './document-upload.scss',
 })

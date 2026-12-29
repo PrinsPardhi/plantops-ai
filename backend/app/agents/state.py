@@ -8,7 +8,7 @@ the tools get the tenant from ``AgentContext``, which is built from the signed-i
 from dataclasses import dataclass
 from enum import StrEnum
 from operator import add
-from typing import Annotated, TypedDict
+from typing import Annotated, NotRequired, TypedDict
 from uuid import UUID
 
 from app.ai.interfaces import ChatProvider
@@ -56,6 +56,11 @@ class Task(TypedDict):
     tool: str | None
 
 
+class Table(TypedDict):
+    columns: list[str]
+    rows: list[list[str]]
+
+
 class Evidence(TypedDict):
     # The same source always has the same ID, so finding it twice stores it once.
     id: str
@@ -64,6 +69,9 @@ class Evidence(TypedDict):
     location: str | None
     text: str
     document_id: str | None
+    # The rows behind the text, so the page can show a table and a chart. The model never sees or
+    # changes them. Runs that were saved by an older version do not have this field.
+    table: NotRequired[Table]
 
 
 class Finding(TypedDict):

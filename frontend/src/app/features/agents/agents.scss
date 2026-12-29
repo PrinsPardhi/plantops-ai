@@ -1,26 +1,11 @@
-:host {
-  display: block;
-  max-width: 860px;
-}
-
-.panel {
-  margin-bottom: 16px;
-  padding: 20px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-surface);
+.work {
+  display: grid;
+  gap: 24px;
 }
 
 textarea {
   display: block;
-  width: 100%;
-  margin: 4px 0 12px;
-  padding: 10px 12px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  color: inherit;
-  font: inherit;
+  margin-bottom: 12px;
   resize: vertical;
 }
 
@@ -29,24 +14,20 @@ textarea {
 }
 
 h2 {
-  font-size: 17px;
-  font-weight: 600;
   overflow-wrap: anywhere;
 }
 
 h3 {
-  margin: 0;
-  font-size: 15px;
+  font-size: 16px;
 }
 
-.note {
-  color: var(--color-text-muted);
-  font-size: 13px;
+.review {
+  margin-top: 12px;
 }
 
 .problem {
   color: var(--color-error);
-  font-size: 13px;
+  font-size: 14px;
 }
 
 ol {
@@ -57,9 +38,10 @@ ol {
 
 ol li {
   display: grid;
-  grid-template-columns: 130px 1fr auto;
-  gap: 4px 12px;
-  padding: 10px 0;
+  grid-template-columns: 140px 1fr auto;
+  align-items: start;
+  gap: 4px 16px;
+  padding: 12px 0;
   border-top: 1px solid var(--color-border);
   overflow-wrap: anywhere;
 
@@ -73,28 +55,19 @@ ol li {
   }
 }
 
-.agent,
-.status {
+.agent {
   font-weight: 600;
-}
-
-.done .status {
-  color: var(--color-ok);
-}
-
-.failed .status,
-.retrying .status {
-  color: var(--color-error);
 }
 
 .approval {
   margin-bottom: 16px;
-  padding: 16px;
+  padding: 20px;
   border: 2px solid var(--color-accent);
   border-radius: var(--radius);
+  background: var(--color-busy-soft);
 
   button {
-    margin: 12px 8px 0 0;
+    margin: 16px 8px 0 0;
   }
 }
 
@@ -102,13 +75,20 @@ ol li {
   white-space: pre-line;
 }
 
-.examples {
-  margin: 16px 0 0;
+.team {
+  display: grid;
+  gap: 2px;
+  margin: 12px 0 0;
   padding: 0;
   list-style: none;
 
-  button {
-    margin-bottom: 8px;
-    text-align: left;
+  li {
+    padding: 6px 12px;
+    border-left: 3px solid var(--color-border);
+  }
+
+  .working {
+    border-left-color: var(--color-accent);
+    background: var(--color-busy-soft);
   }
 }

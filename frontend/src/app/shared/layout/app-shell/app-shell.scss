@@ -10,9 +10,17 @@ app-sidebar {
   height: 100vh;
 }
 
+app-header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+
+/* Uses the whole width. The limit only matters on very wide monitors. */
 main {
-  max-width: 1200px;
-  padding: 32px 24px;
+  max-width: 1840px;
+  margin: 0 auto;
+  padding: 28px 32px;
 }
 
 @media (max-width: 860px) {
@@ -24,19 +32,15 @@ main {
   app-sidebar {
     position: fixed;
     top: var(--header-height);
-    z-index: 1;
+    z-index: 3;
     width: var(--sidebar-width);
     height: calc(100vh - var(--header-height));
     visibility: hidden;
 
     &.open {
       visibility: visible;
+      box-shadow: var(--shadow-raised);
     }
-  }
-
-  app-header {
-    position: sticky;
-    top: 0;
   }
 
   main {

@@ -1,14 +1,15 @@
 """Background jobs: retries, repeated jobs, versions, and the real queue."""
 
-import os
 import time
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from types import SimpleNamespace
+from typing import Any, cast
 from uuid import UUID, uuid4
 
 import pytest
 import redis
+from celery import Celery
 from celery.contrib.testing.worker import start_worker
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, text
@@ -160,6 +161,28 @@ def test_a_job_is_only_taken_over_after_a_crash(
     assert len(search(client)) == 1
 
 
+def test_a_lost_job_that_is_sent_again_is_not_refused(
+    client: TestClient,
+    resources: Resources,
+    settings: Settings,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """With a short time limit, these two once had different ideas of "lost"."""
+    settings.queue.job_timeout_seconds = 5
+    monkeypatch.setattr(resources.ingestion, "_timeout_seconds", 5)
+    document_id = upload(client, "pump.txt", OLD_RULE)
+    execute(
+        settings,
+        "UPDATE documents SET status = 'processing', status_changed_at = :time",
+        time=(datetime.now(UTC) - timedelta(seconds=11)).strftime("%Y-%m-%d %H:%M:%S.%f"),
+    )
+
+    # The queue is not used: nobody has to receive the job.
+    celery = SimpleNamespace(send_task=lambda *_, **__: None)
+    assert in_app(client, lambda: requeue_stuck_jobs(cast(Celery, celery), settings)) == 1
+    assert in_app(client, lambda: resources.ingestion.run(UUID(document_id))) is True
+
+
 # --- Trying again ---
 
 
@@ -284,18 +307,11 @@ def test_unavailable_queue_is_reported_and_the_upload_is_kept(settings: Settings
 
 
 @pytest.fixture
-def queue_settings(settings: Settings) -> Any:  # noqa: ANN401
+def queue_settings(settings: Settings, redis_url: str) -> Any:  # noqa: ANN401
     """A queue of its own in the developer's Redis, which is removed afterwards."""
-    url = Settings().redis_dsn
-    connection = redis.Redis.from_url(url, socket_connect_timeout=2)
-    try:
-        connection.ping()
-    except redis.ConnectionError:
-        if os.environ.get("REQUIRE_SERVICES"):
-            raise
-        pytest.skip("Redis is not running")
+    connection = redis.Redis.from_url(redis_url)
     name = f"test-{uuid4()}"
-    settings.redis_url = url
+    settings.redis_url = redis_url
     settings.queue = QueueSettings(mode="celery", name=name, retry_delay_seconds=0)
     yield settings
     connection.delete(name, *connection.keys(f"_kombu.*{name}*"))

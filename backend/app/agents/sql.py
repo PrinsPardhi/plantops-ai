@@ -5,7 +5,7 @@ from html import escape
 
 from pydantic import BaseModel, Field
 
-from app.agents.state import AgentContext, Evidence, WorkerInput
+from app.agents.state import AgentContext, Evidence, Table, WorkerInput
 from app.ai.interfaces import Prompt
 from app.ai.structured import generate_structured
 from app.manufacturing.queries import DESCRIPTIONS, MAX_ROWS, DataQuery, DataTable
@@ -38,8 +38,8 @@ async def gather_data(work: WorkerInput, context: AgentContext) -> list[Evidence
 
 def _to_evidence(table: DataTable) -> Evidence:
     query = table.query
-    lines = [" | ".join(table.columns)]
-    lines += [" | ".join(_format(value) for value in row) for row in table.rows]
+    rows = [[_format(value) for value in row] for row in table.rows]
+    lines = [" | ".join(row) for row in [table.columns, *rows]]
     if len(table.rows) == MAX_ROWS:
         lines.append(f"Only the first {MAX_ROWS} rows are shown.")
     return Evidence(
@@ -49,6 +49,7 @@ def _to_evidence(table: DataTable) -> Evidence:
         location=_describe_filters(query),
         text="\n".join(lines),
         document_id=None,
+        table=Table(columns=table.columns, rows=rows),
     )
 
 

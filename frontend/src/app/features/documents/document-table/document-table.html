@@ -1,4 +1,4 @@
-<div class="scroll">
+<div class="card table-scroll">
   <table>
     <thead>
       <tr>
@@ -27,7 +27,7 @@
             }
           </td>
           <td>
-            <span class="status" [class]="document.status">
+            <span class="status pill" [class]="document.status">
               {{ statusLabels[document.status] }}
             </span>
           </td>
@@ -52,15 +52,21 @@
           <td class="date">{{ document.created_at | date: 'medium' }}</td>
           <td class="actions">
             @if (confirmingId() === document.id) {
-              <button type="button" class="danger" (click)="confirmDelete(document)">
+              <button
+                type="button"
+                class="danger secondary small"
+                (click)="confirmDelete(document)"
+              >
                 Confirm delete
               </button>
-              <button type="button" (click)="confirmingId.set(null)">Cancel</button>
+              <button type="button" class="secondary small" (click)="confirmingId.set(null)">
+                Cancel
+              </button>
             } @else if (canManage()) {
               @if (document.status === 'failed') {
                 <button
                   type="button"
-                  class="retry"
+                  class="retry secondary small"
                   [attr.aria-label]="'Process ' + document.file_name + ' again'"
                   (click)="retried.emit(document)"
                 >
@@ -69,6 +75,7 @@
               }
               <button
                 type="button"
+                class="secondary small"
                 [attr.aria-label]="'Delete ' + document.file_name"
                 [disabled]="isInProgress(document)"
                 (click)="confirmingId.set(document.id)"

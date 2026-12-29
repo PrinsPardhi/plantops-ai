@@ -17,6 +17,12 @@ CITATION = re.compile(r"(\s*)[\[【](\d+(?:\s*,\s*\d+)*)[\]】]")
 # The end of a sentence, together with the citations that follow it.
 SENTENCE_END = re.compile(r"(?<=[.!?])(?!\d)((?:\s*\[\d+\])*)\s+")
 
+# Parts of the Markdown that the prompt allows.
+LIST_MARKER = re.compile(r"^\s*(?:[-*•]|\d+[.)])\s+")
+HEADING = re.compile(r"^\s*#{1,6}\s")
+# The line below the titles of a table, such as |---|---|
+TABLE_RULE = re.compile(r"^\s*\|?\s*:?-{2,}:?\s*(?:\|\s*:?-{2,}:?\s*)*\|?\s*$")
+
 
 @dataclass(frozen=True)
 class Citation:
@@ -31,9 +37,19 @@ class CitedAnswer:
 
 
 def split_sentences(text: str) -> list[str]:
-    """Split a checked answer. Every sentence keeps its citations."""
-    parts = SENTENCE_END.sub(r"\1\n", text).split("\n")
-    return [part.strip() for part in parts if part.strip()]
+    """Split a checked answer. Every sentence and every row of a table keeps its citations."""
+    sentences: list[str] = []
+    lines = text.split("\n")
+    for line, next_line in zip(lines, [*lines[1:], ""], strict=True):
+        is_table_title = "|" in line and TABLE_RULE.match(next_line)
+        if is_table_title or TABLE_RULE.match(line) or HEADING.match(line):
+            # They state nothing, so they need no source.
+            continue
+        if line.lstrip().startswith("|"):
+            sentences.append(line)
+        else:
+            sentences += SENTENCE_END.sub(r"\1\n", LIST_MARKER.sub("", line)).split("\n")
+    return [sentence.strip() for sentence in sentences if sentence.strip()]
 
 
 def measure_coverage(text: str) -> float:

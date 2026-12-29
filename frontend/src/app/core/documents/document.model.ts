@@ -1,5 +1,13 @@
 export type DocumentStatus = 'pending' | 'processing' | 'ready' | 'failed' | 'superseded';
 
+export const DOCUMENT_STATUS_LABELS: Record<DocumentStatus, string> = {
+  pending: 'Waiting',
+  processing: 'Processing',
+  ready: 'Ready',
+  failed: 'Failed',
+  superseded: 'Old version',
+};
+
 /** The knowledge graph is built after the text. "none" means that it is switched off. */
 export type GraphStatus = 'none' | 'processing' | 'ready' | 'failed';
 

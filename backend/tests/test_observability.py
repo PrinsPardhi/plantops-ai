@@ -287,6 +287,9 @@ def test_searches_and_citations_are_measured(client: TestClient, el8_report: byt
         ("The filter was clogged. [1] It was old.", 0.5),
         ("It uses 1.4 percent [1].", 1),
         ("No source.", 0),
+        # Numbers of a list, titles of a table and headings are not statements.
+        ("1. Stop the pump [1].\n2. Lock it [1].\n- It is old.\n- It leaks.", 0.5),
+        ("# Hours\n| Machine | Hours | Source |\n|---|:--:|---|\n| EL-8 | 91 | [1] |", 1),
     ],
 )
 def test_citation_coverage(text: str, coverage: float) -> None:

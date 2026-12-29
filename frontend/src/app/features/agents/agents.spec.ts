@@ -14,7 +14,14 @@ const ANSWER: AgentAnswer = {
   grounded: true,
   review_status: 'partial',
   citations: [
-    { number: 2, kind: 'data', title: 'Table: incidents', location: 'EL-8', excerpt: 'a | b' },
+    {
+      number: 2,
+      kind: 'data',
+      title: 'Table: incidents',
+      location: 'EL-8',
+      excerpt: 'a | b',
+      table: null,
+    },
   ],
   problems: ['graph: It did not respond.'],
 };

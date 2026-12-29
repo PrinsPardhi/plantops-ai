@@ -1,4 +1,10 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, input } from '@angular/core';
+import { findMeasures, TableData, toLabel } from '../data-chart/chart-data';
+import { DataChart } from '../data-chart/data-chart';
+import { parseAnswer } from './answer-blocks';
+
+const MAX_SOURCE_CHARTS = 3;
 
 /** The source behind a number such as [1] in an answer. */
 export interface CitedSource {
@@ -6,19 +12,19 @@ export interface CitedSource {
   readonly title: string;
   readonly location: string | null;
   readonly excerpt: string;
+  /** Rows of a database. They are shown instead of the excerpt, and as a chart if possible. */
+  readonly table?: TableData | null;
   /** Shown below the excerpt. */
   readonly note: string | null;
 }
 
-/** A piece of the answer: either plain text or a citation number. */
-interface AnswerPart {
-  readonly text: string;
-  readonly citationNumber: number | null;
-}
-
-/** An answer whose numbers open the matching source. Content inside the tag appears between both. */
+/**
+ * An answer whose numbers open the matching source. Lists and tables are formatted, and numbers
+ * are drawn. Content inside the tag appears between the answer and its sources.
+ */
 @Component({
   selector: 'app-cited-answer',
+  imports: [DataChart, NgTemplateOutlet],
   templateUrl: './cited-answer.html',
   styleUrl: './cited-answer.scss',
 })
@@ -27,16 +33,17 @@ export class CitedAnswer {
   readonly sources = input.required<readonly CitedSource[]>();
   readonly busy = input(false);
 
-  protected readonly answerParts = computed(() => {
-    const knownNumbers = new Set(this.sources().map((source) => source.number));
-    // Angular escapes text parts, so an answer can never inject HTML into the page.
-    return this.answer()
-      .split(/(\[\d+\])/)
-      .map((text): AnswerPart => {
-        const number = Number(/^\[(\d+)\]$/.exec(text)?.[1]);
-        return { text, citationNumber: knownNumbers.has(number) ? number : null };
-      });
-  });
+  protected readonly toLabel = toLabel;
+  protected readonly blocks = computed(() =>
+    parseAnswer(this.answer(), new Set(this.sources().map((source) => source.number))),
+  );
+  protected readonly charts = computed(() =>
+    this.sources()
+      .flatMap(({ table, title, number }) =>
+        table && findMeasures(table).length > 0 ? [{ table, caption: title, number }] : [],
+      )
+      .slice(0, MAX_SOURCE_CHARTS),
+  );
 
   protected showSource(number: number, list: HTMLElement): void {
     const details = list.querySelector<HTMLDetailsElement>(`[data-citation="${number}"]`);

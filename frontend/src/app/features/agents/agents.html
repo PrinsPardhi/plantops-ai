@@ -3,99 +3,110 @@
   description="Several agents search documents, data and connections, and check the answer."
 />
 
-<form class="panel" (submit)="send($event)">
-  <label for="agent-question">Question or task</label>
-  <textarea
-    id="agent-question"
-    rows="2"
-    maxlength="2000"
-    [value]="question()"
-    (input)="question.set($any($event.target).value)"
-  ></textarea>
-  <div class="controls">
-    @if (service.isBusy()) {
-      <button type="button" class="secondary" (click)="service.stop()">Stop</button>
+<div class="with-aside">
+  <div class="work">
+    <form class="card" (submit)="send($event)">
+      <label for="agent-question">Question or task</label>
+      <textarea
+        id="agent-question"
+        rows="3"
+        maxlength="2000"
+        placeholder="Describe what you want to know, or the task to create"
+        [value]="question()"
+        (input)="question.set($any($event.target).value)"
+      ></textarea>
+      <div class="controls">
+        @if (service.isBusy()) {
+          <button type="button" class="secondary" (click)="service.stop()">Stop</button>
+        } @else {
+          <button type="submit" class="primary" [disabled]="!canSend()">Start</button>
+        }
+      </div>
+    </form>
+
+    @if (service.run(); as run) {
+      <article class="card">
+        <h2>{{ run.question }}</h2>
+        @if (selectedAgents(); as names) {
+          <p class="note">Selected: {{ names }}</p>
+        }
+
+        <ol aria-label="Progress" aria-live="polite">
+          @for (step of run.steps; track $index) {
+            <li>
+              <span class="agent">{{ agentLabels[step.agent] }}</span>
+              <div>
+                <p>{{ step.task }}</p>
+                @if (step.tool) {
+                  <p class="note">Tool: {{ step.tool }}</p>
+                }
+                @if (step.result) {
+                  <p class="note">{{ step.result }}</p>
+                }
+                @if (step.sources.length > 0) {
+                  <p class="note">{{ step.sources.join(' · ') }}</p>
+                }
+              </div>
+              <span class="status pill" [class]="step.status">{{ statusLabels[step.status] }}</span>
+            </li>
+          }
+        </ol>
+
+        @if (run.draft; as draft) {
+          <section class="approval" role="alert">
+            <h3>Save this maintenance task?</h3>
+            <p>
+              <strong>{{ draft.machine }}: {{ draft.title }}</strong>
+            </p>
+            <p class="description">{{ draft.description }}</p>
+            <button type="button" class="primary" (click)="service.decide(true)">
+              Approve and save
+            </button>
+            <button type="button" class="secondary" (click)="service.decide(false)">Reject</button>
+          </section>
+        }
+
+        @if (run.answer; as answer) {
+          <app-cited-answer [answer]="answer.answer" [sources]="sources()">
+            @if (review(); as text) {
+              <p class="note review">{{ text }}</p>
+            }
+            @for (problem of answer.problems; track problem) {
+              <p class="problem">The answer may be incomplete. {{ problem }}</p>
+            }
+          </app-cited-answer>
+        }
+        @if (run.state === 'stopped') {
+          <p class="note">Stopped.</p>
+        }
+        @if (run.error; as message) {
+          <app-error-message [message]="message" (retry)="service.retry()" />
+        }
+        @if (run.state !== 'running' && run.trace; as trace) {
+          <app-answer-rating [trace]="trace" [canRate]="run.state === 'done'" />
+        }
+      </article>
     } @else {
-      <button type="submit" class="primary" [disabled]="!canSend()">Start</button>
+      <app-empty-state
+        icon="agents"
+        heading="Give the agents a question or a task"
+        message="You see which agents work on it and what they find. Nothing is saved without your approval."
+      />
     }
   </div>
-</form>
 
-@if (service.run(); as run) {
-  <article class="panel">
-    <h2>{{ run.question }}</h2>
-    @if (selectedAgents(); as names) {
-      <p class="note">Selected: {{ names }}</p>
-    }
-
-    <ol aria-label="Progress" aria-live="polite">
-      @for (step of run.steps; track $index) {
-        <li [class]="step.status">
-          <span class="agent">{{ agentLabels[step.agent] }}</span>
-          <div>
-            <p>{{ step.task }}</p>
-            @if (step.tool) {
-              <p class="note">Tool: {{ step.tool }}</p>
-            }
-            @if (step.result) {
-              <p class="note">{{ step.result }}</p>
-            }
-            @if (step.sources.length > 0) {
-              <p class="note">{{ step.sources.join(' · ') }}</p>
-            }
-          </div>
-          <span class="status">{{ statusLabels[step.status] }}</span>
-        </li>
-      }
-    </ol>
-
-    @if (run.draft; as draft) {
-      <section class="approval" role="alert">
-        <h3>Save this maintenance task?</h3>
-        <p>
-          <strong>{{ draft.machine }}: {{ draft.title }}</strong>
-        </p>
-        <p class="description">{{ draft.description }}</p>
-        <button type="button" class="primary" (click)="service.decide(true)">
-          Approve and save
-        </button>
-        <button type="button" class="secondary" (click)="service.decide(false)">Reject</button>
-      </section>
-    }
-
-    @if (run.answer; as answer) {
-      <app-cited-answer [answer]="answer.answer" [sources]="sources()">
-        @if (review(); as text) {
-          <p class="note">{{ text }}</p>
+  <aside>
+    <app-example-list class="card" [examples]="examples" (chosen)="question.set($event)" />
+    <section class="card">
+      <h2>The team</h2>
+      <ul class="team">
+        @for (member of team; track member.name) {
+          <li [class.working]="workingAgents().has(member.name)">
+            <strong>{{ agentLabels[member.name] }}</strong>
+            <p class="note">{{ member.description }}</p>
+          </li>
         }
-        @for (problem of answer.problems; track problem) {
-          <p class="problem">The answer may be incomplete. {{ problem }}</p>
-        }
-      </app-cited-answer>
-    }
-    @if (run.state === 'stopped') {
-      <p class="note">Stopped.</p>
-    }
-    @if (run.error; as message) {
-      <app-error-message [message]="message" (retry)="service.retry()" />
-    }
-    @if (run.state !== 'running' && run.trace; as trace) {
-      <app-answer-rating [trace]="trace" [canRate]="run.state === 'done'" />
-    }
-  </article>
-} @else {
-  <app-empty-state
-    icon="agents"
-    heading="Give the agents a question or a task"
-    message="You see which agents work on it and what they find. Nothing is saved without your approval."
-  />
-  <ul class="examples" aria-label="Examples">
-    @for (example of examples; track example) {
-      <li>
-        <button type="button" class="secondary" (click)="question.set(example)">
-          {{ example }}
-        </button>
-      </li>
-    }
-  </ul>
-}
+      </ul>
+    </section>
+  </aside>
+</div>

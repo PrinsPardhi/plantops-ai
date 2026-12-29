@@ -32,6 +32,17 @@ $groups = @{
             docker compose --env-file "$root\.env.example" -f "$root\infrastructure\docker\$file" config --quiet
             if ($LASTEXITCODE) { throw "$file is invalid" }
         }
+        # Compose insists on the file .env.production, so a temporary folder gets the example.
+        $folder = Join-Path ([IO.Path]::GetTempPath()) "plantops-check-$PID"
+        New-Item -ItemType Directory "$folder\infrastructure\docker" | Out-Null
+        try {
+            Copy-Item "$root\.env.production.example" "$folder\.env.production"
+            Copy-Item "$root\infrastructure\docker\*.yml" "$folder\infrastructure\docker"
+            docker compose --env-file "$folder\.env.production" -f "$folder\infrastructure\docker\docker-compose.production.yml" config --quiet
+            if ($LASTEXITCODE) { throw 'docker-compose.production.yml is invalid' }
+        } finally {
+            Remove-Item -Recurse -Force $folder
+        }
     }
 }
 

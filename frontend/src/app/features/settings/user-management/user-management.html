@@ -1,4 +1,4 @@
-<section class="panel">
+<section class="card">
   <h2>Users</h2>
   <form #form class="create" (submit)="create($event, form, email.value, password.value)">
     <div>
@@ -51,7 +51,7 @@
     </form>
   }
 
-  <div class="scroll">
+  <div class="table-scroll">
     <table>
       <thead>
         <tr>
@@ -79,15 +79,19 @@
                 }
               </select>
             </td>
-            <td>{{ user.is_active ? 'Active' : 'Blocked' }}</td>
+            <td>
+              <span class="pill" [class]="user.is_active ? 'active' : 'blocked'">{{
+                user.is_active ? 'Active' : 'Blocked'
+              }}</span>
+            </td>
             <td class="actions">
               @if (user.id !== ownId) {
-                <button type="button" class="secondary" (click)="passwordFor.set(user)">
+                <button type="button" class="secondary small" (click)="passwordFor.set(user)">
                   Set password
                 </button>
                 <button
                   type="button"
-                  class="secondary"
+                  class="secondary small"
                   [attr.aria-label]="(user.is_active ? 'Block ' : 'Unblock ') + user.email"
                   (click)="update(user, { is_active: !user.is_active })"
                 >

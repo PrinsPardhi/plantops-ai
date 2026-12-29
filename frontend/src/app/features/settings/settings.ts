@@ -9,10 +9,12 @@ import { UserManagement } from './user-management/user-management';
   imports: [ChangePassword, PageHeader, UserManagement],
   template: `
     <app-page-header heading="Settings" description="Your account and the users of your plant." />
-    <app-change-password />
-    @if (auth.canManageUsers()) {
-      <app-user-management />
-    }
+    <div [class.with-aside]="auth.canManageUsers()">
+      @if (auth.canManageUsers()) {
+        <app-user-management />
+      }
+      <app-change-password />
+    </div>
   `,
 })
 export class Settings {

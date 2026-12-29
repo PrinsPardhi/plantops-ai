@@ -2,21 +2,24 @@
 
 import asyncio
 import logging
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from uuid import UUID, uuid5
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.exceptions import AppError, RetryLaterError, is_temporary
+from app.core.request_context import tenant_id_var
 from app.graph.indexer import GraphIndexer
 from app.ingestion.chunking import ParentSection, split_into_parents
 from app.ingestion.contextualization import Contextualizer
-from app.ingestion.loaders import load_document
+from app.ingestion.loaders import Section, load_document
+from app.ingestion.untrusted_text import looks_like_instructions
 from app.ingestion.validation import DocumentType
 from app.models.document import Document, DocumentStatus, GraphStatus
 from app.models.document_file import DocumentFile
 from app.models.document_section import DocumentSection
-from app.repositories.document_repository import claim_document, find_ready_versions
+from app.observability.metrics import SUSPICIOUS_DOCUMENTS
+from app.repositories.document_repository import claim_document, find_ready_versions, get_lost_limit
 from app.repositories.section_repository import SectionRepository
 from app.retrieval.search_index import SearchIndex
 from app.retrieval.types import ChunkRecord
@@ -55,12 +58,12 @@ class IngestionPipeline:
         RetryLaterError, and only if ``may_retry`` allows it.
         """
         async with self._session_factory() as session:
-            # A job that has been running for longer than its time limit was lost in a crash.
-            lost_before = datetime.now(UTC) - timedelta(seconds=self._timeout_seconds + 30)
+            lost_before = get_lost_limit(self._timeout_seconds)
             if not await claim_document(session, document_id, lost_before=lost_before):
                 return False
             document = await session.get_one(Document, document_id)
             tenant_id = document.tenant_id
+            tenant_id_var.set(tenant_id)
             try:
                 async with asyncio.timeout(self._timeout_seconds):
                     await self._process(session, document)
@@ -123,6 +126,7 @@ class IngestionPipeline:
         await SectionRepository(session).delete_for_document(document.id)
         # Parsing blocks, so it runs in a thread and the server can answer other requests.
         loaded = await asyncio.to_thread(load_document, DocumentType(document.file_type), content)
+        _report_instructions(document, loaded.sections)
         parents = split_into_parents(
             loaded.sections,
             parent_size=self._parent_size,
@@ -177,6 +181,17 @@ class IngestionPipeline:
             else "An unexpected error occurred while processing the document."
         )
         await session.commit()
+
+
+def _report_instructions(document: Document, sections: list[Section]) -> None:
+    """Only a report: a security manual may contain such sentences for good reasons."""
+    locations = [s.location for s in sections if looks_like_instructions(s.text)]
+    if locations:
+        SUSPICIOUS_DOCUMENTS.inc()
+        logger.warning(
+            "A document contains text that looks like instructions for a model",
+            extra={"context": {"document_id": str(document.id), "sections": len(locations)}},
+        )
 
 
 def _create_records(

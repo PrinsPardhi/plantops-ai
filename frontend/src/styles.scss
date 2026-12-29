@@ -1,20 +1,31 @@
 /* Design tokens: components use these variables instead of repeating raw values. */
 :root {
-  --color-bg: #f3f5f6;
+  --color-bg: #f4f6f8;
   --color-surface: #ffffff;
-  --color-border: #d9dfe2;
-  --color-text: #17242b;
-  --color-text-muted: #56666f;
-  --color-sidebar: #14262e;
-  --color-sidebar-hover: #20373f;
-  --color-sidebar-text: #c3d0d5;
+  --color-subtle: #f1f5f7;
+  --color-border: #dde4e8;
+  --color-control: #c3ced4;
+  --color-text: #14232b;
+  --color-text-muted: #566771;
+  --color-sidebar: #10222a;
+  --color-sidebar-hover: #1b333d;
+  --color-sidebar-text: #b9c8cf;
   --color-accent: #f28c28;
   --color-link: #0b6478;
-  --color-ok: #1d7a46;
+  --color-link-hover: #084d5d;
+  --color-link-soft: #e3f0f3;
+  --color-ok: #1a7040;
+  --color-ok-soft: #e4f4ea;
+  --color-busy: #8a5200;
+  --color-busy-soft: #fdf1e0;
   --color-error: #b3352b;
-  --radius: 6px;
-  --sidebar-width: 232px;
-  --header-height: 56px;
+  --color-error-soft: #fcebe9;
+  --radius: 8px;
+  --radius-large: 14px;
+  --shadow: 0 1px 2px rgb(16 34 42 / 5%), 0 4px 16px rgb(16 34 42 / 4%);
+  --shadow-raised: 0 2px 4px rgb(16 34 42 / 6%), 0 12px 32px rgb(16 34 42 / 10%);
+  --sidebar-width: 240px;
+  --header-height: 64px;
 }
 
 *,
@@ -29,13 +40,24 @@ body {
   color: var(--color-text);
   font-family: 'Segoe UI', system-ui, sans-serif;
   font-size: 15px;
-  line-height: 1.5;
+  line-height: 1.55;
 }
 
 h1,
 h2,
+h3,
 p {
   margin: 0;
+}
+
+h2 {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+a {
+  color: var(--color-link);
 }
 
 :focus-visible {
@@ -43,32 +65,57 @@ p {
   outline-offset: 2px;
 }
 
-/* Form controls, used by the sign-in and settings pages. */
+/* Form controls */
 input:not([type='file']),
-select {
+select,
+textarea {
   width: 100%;
-  padding: 7px 8px;
-  border: 1px solid var(--color-border);
+  padding: 9px 12px;
+  border: 1px solid var(--color-control);
   border-radius: var(--radius);
   background: var(--color-surface);
   color: inherit;
   font: inherit;
+
+  &:hover:not(:disabled) {
+    border-color: #93a5ae;
+  }
+
+  &:focus-visible {
+    border-color: var(--color-link);
+    outline: 3px solid rgb(11 100 120 / 18%);
+    outline-offset: 0;
+  }
+
+  &:disabled {
+    background: var(--color-subtle);
+    color: var(--color-text-muted);
+  }
 }
 
 label {
+  display: inline-block;
+  margin-bottom: 4px;
+  font-size: 14px;
   font-weight: 600;
 }
 
 button.primary,
 button.secondary {
-  padding: 7px 16px;
+  padding: 9px 18px;
   border: 1px solid var(--color-link);
   border-radius: var(--radius);
   background: var(--color-link);
   color: #ffffff;
   font: inherit;
   font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
+  transition: background-color 120ms;
+
+  &:hover:not(:disabled) {
+    background: var(--color-link-hover);
+  }
 
   &:disabled {
     opacity: 0.5;
@@ -77,8 +124,124 @@ button.secondary {
 }
 
 button.secondary {
-  background: none;
+  border-color: var(--color-control);
+  background: var(--color-surface);
   color: var(--color-link);
+
+  &:hover:not(:disabled) {
+    background: var(--color-link-soft);
+  }
+}
+
+button.small {
+  padding: 5px 12px;
+  font-size: 14px;
+}
+
+/* The white box around every group of content. */
+.card {
+  padding: 24px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-large);
+  background: var(--color-surface);
+  box-shadow: var(--shadow);
+}
+
+/* Main content with a narrow column of help beside it. Below each other on small screens. */
+.with-aside {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 330px;
+  align-items: start;
+  gap: 24px;
+
+  > aside {
+    display: grid;
+    gap: 24px;
+  }
+
+  @media (max-width: 1100px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* A state as text plus colour, so it does not rely on colour alone. */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 3px 11px;
+  border-radius: 999px;
+  background: var(--color-subtle);
+  color: var(--color-text-muted);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+
+  &::before {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+    content: '';
+  }
+
+  &:is(.ready, .done, .active, .online) {
+    background: var(--color-ok-soft);
+    color: var(--color-ok);
+  }
+
+  &:is(.processing, .running, .retrying) {
+    background: var(--color-busy-soft);
+    color: var(--color-busy);
+  }
+
+  &:is(.failed, .blocked, .offline) {
+    background: var(--color-error-soft);
+    color: var(--color-error);
+  }
+}
+
+.note {
+  color: var(--color-text-muted);
+  font-size: 14px;
+}
+
+p.error {
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  background: var(--color-error-soft);
+  color: var(--color-error);
+}
+
+/* Tables scroll inside their box instead of widening the page. The position also keeps the
+   .visually-hidden texts of the table inside. */
+.table-scroll {
+  position: relative;
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 13px 20px;
+  border-bottom: 1px solid var(--color-border);
+  text-align: left;
+}
+
+tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+thead th {
+  background: var(--color-subtle);
+  color: var(--color-text-muted);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
 }
 
 /* Read by screen readers but not shown. */

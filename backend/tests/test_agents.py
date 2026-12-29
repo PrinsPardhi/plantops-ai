@@ -167,6 +167,10 @@ def test_data_question_only_uses_prepared_queries(client: TestClient, chat: Scri
     [source] = events[-1]["response"]["citations"]
     assert source["kind"] == "data"
     assert source["excerpt"] == "machine | downtime_hours\nEL-8 | 91\nEL-9 | 36"
+    assert source["table"] == {
+        "columns": ["machine", "downtime_hours"],
+        "rows": [["EL-8", "91"], ["EL-9", "36"]],
+    }
 
 
 @pytest.mark.usefixtures("data")

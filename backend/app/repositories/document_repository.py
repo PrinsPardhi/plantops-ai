@@ -1,7 +1,7 @@
 """Database queries for documents. Callers decide when to commit."""
 
 from collections.abc import Sequence
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 from sqlalchemy import Select, and_, func, or_, select, update
@@ -63,6 +63,14 @@ class DocumentRepository:
         return select(Document).where(Document.tenant_id == self._tenant_id)
 
 
+def get_lost_limit(job_timeout_seconds: float) -> datetime:
+    """Unfinished jobs from before this time were lost, for example in a crash.
+
+    Everyone has to use this one rule. Otherwise a job could be sent again, but refused.
+    """
+    return datetime.now(UTC) - timedelta(seconds=2 * job_timeout_seconds)
+
+
 async def claim_document(
     session: AsyncSession, document_id: UUID, *, lost_before: datetime
 ) -> bool:
@@ -115,6 +123,21 @@ async def find_stuck_jobs(
         Document.status == DocumentStatus.READY, Document.graph_status == GraphStatus.PROCESSING
     )
     return (await session.scalars(text)).all(), (await session.scalars(graph)).all()
+
+
+async def mark_for_processing(session: AsyncSession, tenant_id: str | None) -> Sequence[UUID]:
+    """Every current document has to be processed again. None means all tenants."""
+    query = update(Document).where(Document.status == DocumentStatus.READY)
+    if tenant_id is not None:
+        query = query.where(Document.tenant_id == tenant_id)
+    result = await session.scalars(
+        query.values(
+            status=DocumentStatus.PENDING, status_changed_at=datetime.now(UTC), error_message=None
+        ).returning(Document.id)
+    )
+    document_ids = result.all()
+    await session.commit()
+    return document_ids
 
 
 async def fail_unfinished_documents(session: AsyncSession, message: str) -> None:

@@ -26,9 +26,16 @@ HTTP_DURATION = Histogram(
 ACTIVE_REQUESTS = Gauge("plantops_http_active_requests", "Requests being answered right now")
 DATABASE_ERRORS = Counter("plantops_database_errors", "Failed database calls", ["type"])
 
+LIMITED_REQUESTS = Counter(
+    "plantops_limited_requests", "Requests refused because of a limit", ["limit"]
+)
+
 # --- Background jobs ---
 QUEUE_BACKLOG = Gauge("plantops_queue_backlog", "Jobs that wait for a worker")
 JOBS = Counter("plantops_jobs", "Finished attempts of background jobs", ["task", "outcome"])
+SUSPICIOUS_DOCUMENTS = Counter(
+    "plantops_suspicious_documents", "Documents with text that looks like instructions for a model"
+)
 JOB_DURATION = Histogram(
     "plantops_job_duration_seconds", "Time of one attempt", ["task"], buckets=(*SLOW, 600, 900)
 )

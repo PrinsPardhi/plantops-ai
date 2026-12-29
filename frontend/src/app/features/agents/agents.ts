@@ -3,6 +3,7 @@ import { AnswerRating } from '../../shared/ui/answer-rating/answer-rating';
 import { CitedAnswer, CitedSource } from '../../shared/ui/cited-answer/cited-answer';
 import { EmptyState } from '../../shared/ui/empty-state/empty-state';
 import { ErrorMessage } from '../../shared/ui/error-message/error-message';
+import { ExampleList } from '../../shared/ui/example-list/example-list';
 import { PageHeader } from '../../shared/ui/page-header/page-header';
 import { AgentRunService } from './agent-run.service';
 import { AgentName, AgentSource, ReviewStatus, StepStatus } from './agent.model';
@@ -16,6 +17,16 @@ const AGENT_LABELS: Record<AgentName, string> = {
   reviewer: 'Reviewer',
   task_planner: 'Task planner',
 };
+
+const TEAM: readonly { readonly name: AgentName; readonly description: string }[] = [
+  { name: 'supervisor', description: 'Decides who works on the question.' },
+  { name: 'research', description: 'Searches manuals, procedures and reports.' },
+  { name: 'sql', description: 'Reads downtime, incidents and production data.' },
+  { name: 'graph', description: 'Follows connections between machines and parts.' },
+  { name: 'analysis', description: 'Combines the evidence into an answer.' },
+  { name: 'reviewer', description: 'Removes statements without evidence.' },
+  { name: 'task_planner', description: 'Prepares tasks for your approval.' },
+];
 
 const STATUS_LABELS: Record<StepStatus, string> = {
   running: 'Working',
@@ -38,7 +49,7 @@ const REVIEW_LABELS: Partial<Record<ReviewStatus, string>> = {
 
 @Component({
   selector: 'app-agents',
-  imports: [AnswerRating, CitedAnswer, EmptyState, ErrorMessage, PageHeader],
+  imports: [AnswerRating, CitedAnswer, EmptyState, ErrorMessage, ExampleList, PageHeader],
   templateUrl: './agents.html',
   styleUrl: './agents.scss',
 })
@@ -46,6 +57,7 @@ export class Agents {
   protected readonly service = inject(AgentRunService);
   protected readonly agentLabels = AGENT_LABELS;
   protected readonly statusLabels = STATUS_LABELS;
+  protected readonly team = TEAM;
   protected readonly examples = [
     'Why did machine EL-8 overheat?',
     'Which machine had the most downtime?',
@@ -60,12 +72,21 @@ export class Agents {
   protected readonly selectedAgents = computed(() =>
     (this.service.run()?.agents ?? []).map((agent) => AGENT_LABELS[agent]).join(', '),
   );
+  protected readonly workingAgents = computed(
+    () =>
+      new Set(
+        (this.service.run()?.steps ?? [])
+          .filter((step) => step.status === 'running' || step.status === 'retrying')
+          .map((step) => step.agent),
+      ),
+  );
   protected readonly sources = computed(() =>
     (this.service.run()?.answer?.citations ?? []).map((source): CitedSource => ({
       number: source.number,
       title: source.title,
       location: source.location,
       excerpt: source.excerpt,
+      table: source.table,
       note: KIND_LABELS[source.kind],
     })),
   );

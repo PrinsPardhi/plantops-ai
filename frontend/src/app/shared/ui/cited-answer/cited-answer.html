@@ -1,11 +1,69 @@
 <!-- prettier-ignore -->
-<p class="answer" [attr.aria-busy]="busy()">@for (part of answerParts(); track $index) {@if (part.citationNumber; as number) {<button type="button" [attr.aria-label]="'Show source ' + number" (click)="showSource(number, list)">{{ number }}</button>} @else {{{ part.text }}}}</p>
+<ng-template #line let-parts>@for (part of parts; track $index) {@if (part.citationNumber; as number) {<button type="button" [attr.aria-label]="'Show source ' + number" (click)="showSource(number, list)">{{ number }}</button>} @else if (part.isStrong) {<strong>{{ part.text }}</strong>} @else {{{ part.text }}}}</ng-template>
+
+<div class="answer" [attr.aria-busy]="busy()">
+  @for (block of blocks(); track $index) {
+    @switch (block.kind) {
+      @case ('paragraph') {
+        <p><ng-container *ngTemplateOutlet="line; context: { $implicit: block.parts }" /></p>
+      }
+      @case ('heading') {
+        <h3><ng-container *ngTemplateOutlet="line; context: { $implicit: block.parts }" /></h3>
+      }
+      @case ('bullets') {
+        <ul>
+          @for (item of block.items; track $index) {
+            <li><ng-container *ngTemplateOutlet="line; context: { $implicit: item }" /></li>
+          }
+        </ul>
+      }
+      @case ('steps') {
+        <ol [attr.start]="block.start">
+          @for (item of block.items; track $index) {
+            <li><ng-container *ngTemplateOutlet="line; context: { $implicit: item }" /></li>
+          }
+        </ol>
+      }
+      @case ('table') {
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                @for (column of block.columns; track $index) {
+                  <th scope="col">
+                    <ng-container *ngTemplateOutlet="line; context: { $implicit: column }" />
+                  </th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of block.rows; track $index) {
+                <tr>
+                  @for (cell of row; track $index) {
+                    <td><ng-container *ngTemplateOutlet="line; context: { $implicit: cell }" /></td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        @if (!busy()) {
+          <app-data-chart [table]="block.data" caption="From the table above" />
+        }
+      }
+    }
+  }
+</div>
+
+@for (chart of charts(); track chart.number) {
+  <app-data-chart [table]="chart.table" [caption]="chart.caption + ', source ' + chart.number" />
+}
 
 <ng-content />
 
 <div #list>
   @if (sources().length > 0) {
-    <h3>Sources</h3>
+    <h3 class="sources">Sources</h3>
     @for (source of sources(); track source.number) {
       <details [attr.data-citation]="source.number">
         <summary>
@@ -15,7 +73,30 @@
             <span class="location">{{ source.location }}</span>
           }
         </summary>
-        <blockquote>{{ source.excerpt }}</blockquote>
+        @if (source.table; as table) {
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  @for (column of table.columns; track $index) {
+                    <th scope="col">{{ toLabel(column) }}</th>
+                  }
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of table.rows; track $index) {
+                  <tr>
+                    @for (cell of row; track $index) {
+                      <td>{{ cell }}</td>
+                    }
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <blockquote>{{ source.excerpt }}</blockquote>
+        }
         @if (source.note) {
           <p class="note">{{ source.note }}</p>
         }

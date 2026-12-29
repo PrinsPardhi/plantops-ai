@@ -7,6 +7,7 @@ they point to a different base URL.
 import logging
 from collections.abc import AsyncIterator, Iterator
 from contextlib import contextmanager
+from typing import Any
 
 import openai
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, SystemMessage
@@ -34,6 +35,7 @@ class DeepInfraChat:
         model: str,
         timeout_seconds: float,
         max_tokens: int,
+        max_retries: int,
         recorder: GenerationRecorder,
     ) -> None:
         self._name = model
@@ -43,7 +45,7 @@ class DeepInfraChat:
             base_url=base_url,
             model=model,
             timeout=timeout_seconds,
-            max_retries=2,
+            max_retries=max_retries,
             # Also report the number of tokens at the end of a streamed answer.
             stream_usage=True,
             # Stay close to the sources instead of being creative.
@@ -54,7 +56,7 @@ class DeepInfraChat:
 
     async def generate(self, prompt: Prompt) -> str:
         with self._recorder.record(prompt, model=self._name) as generation, _translate_errors():
-            message = await self._model.ainvoke(_to_messages(prompt))
+            message = await self._model.ainvoke(_to_messages(prompt), **_get_format(prompt))
             _save_usage(generation, message)
             generation.output = str(message.text)
             return generation.output
@@ -97,6 +99,14 @@ class DeepInfraEmbeddings:
 
 def _to_messages(prompt: Prompt) -> list[BaseMessage]:
     return [SystemMessage(prompt.system), HumanMessage(prompt.user)]
+
+
+def _get_format(prompt: Prompt) -> dict[str, Any]:
+    """Models sometimes ignore a format that is only described in the text."""
+    if prompt.json_schema is None:
+        return {}
+    schema = {"name": "reply", "schema": prompt.json_schema}
+    return {"response_format": {"type": "json_schema", "json_schema": schema}}
 
 
 def _save_usage(generation: Generation, message: BaseMessage) -> None:

@@ -2,7 +2,8 @@
 
 An agentic RAG and knowledge intelligence platform for manufacturing operations.
 
-**Status: Phase 6, observability and evaluation.** Upload manufacturing documents, ask questions and get
+**Status: Phase 7, production hardening.** The [engineering review](docs/review.md) says honestly what works, what is
+tested and what is missing. Upload manufacturing documents, ask questions and get
 answers that are based only on those documents, with citations. If the documents do not contain the
 answer, the assistant says so. The search combines meaning and exact words, reranks the results and
 can split complex questions. A knowledge graph connects machines, components and incidents across
@@ -21,6 +22,40 @@ Users sign in and have a role. Each plant (tenant) only sees its own documents.
 
 > This is a learning project. Read the [known limits](#known-limits) before you make it available to
 > others or upload confidential files.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    Browser[Angular] --> API[FastAPI]
+    Client[Other MCP clients] --> MCP
+    subgraph Backend
+        API --> RAG[RAG pipeline]
+        API --> Agents[LangGraph agents]
+        Agents --> MCP[MCP servers]
+        Agents --> RAG
+        MCP --> Services[Tenant-limited services]
+        RAG --> Services
+    end
+    API --> Redis[(Redis queue)] --> Worker[Celery worker]
+    Services --> PostgreSQL[(PostgreSQL)] & Qdrant[(Qdrant)] & Neo4j[(Neo4j)]
+    Worker --> PostgreSQL & Qdrant & Neo4j
+    RAG & Agents & Worker --> LLM[DeepInfra, optional second model]
+    API & Worker -.-> Monitoring[Prometheus, Tempo, Loki, Grafana]
+```
+
+| Topic | In short | More |
+| --- | --- | --- |
+| RAG pipeline | Find sections by meaning and words, rerank them, answer only from them, check every citation | [Architecture](docs/architecture.md#how-rag-works-here), [retrieval](docs/retrieval.md) |
+| LangGraph workflow | A supervisor sends tasks to research, data and graph agents. Analysis and review follow | [Agents](docs/agents.md#workflow) |
+| MCP | Services as read-only tools, for our agents and other clients | [MCP](docs/mcp.md) |
+| Observability | One trace ID connects the page, the model calls, the logs and the worker | [Observability](docs/observability.md) |
+| Evaluation | 30 questions with known sources and answers. A drop in quality fails the check | [Evaluation](docs/evaluation.md) |
+| Security | Permissions before every search and tool, limits, approval of changes | [Security](docs/architecture.md#security) |
+
+**Technology:** Angular, TypeScript, Python 3.12, FastAPI, SQLAlchemy, LangChain, LangGraph, MCP SDK, Celery,
+PostgreSQL, Redis, Qdrant, Neo4j, OpenTelemetry, Prometheus, Grafana, Loki, Tempo, Langfuse, LangSmith,
+Docker Compose and Caddy.
 
 ## Requirements
 
@@ -169,6 +204,11 @@ Invoke-RestMethod -Method Post -Uri http://localhost:8000/api/v1/search -Content
   -Headers $headers -Body $body | ConvertTo-Json -Depth 5
 ```
 
+## Deployment
+
+`infrastructure/docker/docker-compose.production.yml` runs everything on one server, behind HTTPS.
+[Deployment](docs/deployment.md) explains installation, secrets, backup, recovery, updates and options for AWS.
+
 ## Evaluation and benchmark
 
 Measure the current search, and the answers if a model is configured. [More](docs/evaluation.md)
@@ -187,6 +227,12 @@ cd backend
 
 It needs neither Docker nor an API key. See [the results and their limits](docs/benchmark.md).
 
+Measure the speed. [Results and the bottleneck](docs/performance.md)
+
+```powershell
+.venv\Scripts\python.exe -m app.evaluation.performance --copies 2 --requests 40
+```
+
 This compares text search with the knowledge graph. It needs Neo4j, but no API key:
 
 ```powershell
@@ -195,7 +241,8 @@ This compares text search with the knowledge graph. It needs Neo4j, but no API k
 
 ## API
 
-All requests except the sign-in and the health check need a token.
+All requests except the sign-in and the health checks need a token. Too many requests get status 429 with a
+`Retry-After` header. All details are at http://localhost:8000/docs, except in production.
 
 | Request | Purpose |
 | --- | --- |
@@ -219,6 +266,7 @@ All requests except the sign-in and the health check need a token.
 | `POST /api/v1/feedback` | Say whether an answer helped |
 | `GET /api/v1/quality` | Ratings and the latest evaluation |
 | `GET /api/v1/health` | Check that the API is running |
+| `GET /api/v1/ready` | Check that the databases answer |
 | `GET /metrics` | Metrics for Prometheus |
 
 ```powershell
@@ -233,8 +281,11 @@ powershell -ExecutionPolicy Bypass -File scripts\check.ps1
 ```
 
 This runs formatting, linting, type checks, tests, the production build and Compose validation. The
-tests need no API key: they use SQLite, an in-memory Qdrant and a fake provider. A few tests need a
-running Neo4j or PostgreSQL and are skipped without them. They remove what they create. Set `$env:REQUIRE_SERVICES = "1"` to make them fail instead of being skipped.
+tests need no API key: they use SQLite, an in-memory Qdrant and a fake provider. Some tests need the
+running databases and are skipped without them, among them the end-to-end tests with real processes. They
+remove what they create. Set `$env:REQUIRE_SERVICES = "1"` to make them fail instead of being skipped.
+
+GitHub runs the same checks with `.github/workflows/ci.yml`.
 
 ## Folders
 
@@ -242,11 +293,11 @@ running Neo4j or PostgreSQL and are skipped without them. They remove what they 
 | --- | --- |
 | `frontend/` | Angular application |
 | `backend/` | FastAPI application, database migrations and tests |
-| `infrastructure/docker/` | Docker Compose files for the databases and for the monitoring |
+| `infrastructure/docker/` | Docker Compose files for the databases, the monitoring and production |
 | `infrastructure/observability/` | Settings and dashboards of the monitoring |
 | `sample-data/` | Fictional documents to try the application |
-| `docs/` | [Architecture](docs/architecture.md), [retrieval](docs/retrieval.md), [knowledge graph](docs/graph.md), [agents](docs/agents.md), [MCP](docs/mcp.md), [observability](docs/observability.md), [evaluation](docs/evaluation.md) and [benchmark](docs/benchmark.md) |
-| `scripts/` | Developer scripts |
+| `docs/` | [Architecture](docs/architecture.md), [retrieval](docs/retrieval.md), [knowledge graph](docs/graph.md), [agents](docs/agents.md), [MCP](docs/mcp.md), [observability](docs/observability.md), [evaluation](docs/evaluation.md), [benchmark](docs/benchmark.md), [performance](docs/performance.md), [deployment](docs/deployment.md) and [engineering review](docs/review.md) |
+| `scripts/` | Code checks, sample data and backup |
 
 ## Configuration
 
@@ -257,11 +308,13 @@ running Neo4j or PostgreSQL and are skipped without them. They remove what they 
 
 ## Known limits
 
-- The agents have not been tested with a real language model yet.
-- The API does not limit failed sign-ins yet, so passwords can be guessed by trying many. Do not make
-  it reachable from the internet.
-- Tokens are sent unencrypted without HTTPS, which local development does not use.
+The most important ones. The [engineering review](docs/review.md) has the complete list.
+
+- A real language model was only tried with the sample documents and [30 test questions](docs/evaluation.md#results).
+- The knowledge graph can miss facts, and differs a little each time it is built.
+- Only the production setup uses HTTPS. Do not make the development setup reachable from outside.
+- The reranker allows about 2.4 searches per second on a laptop. See [performance](docs/performance.md).
 - The word search (BM25) treats word forms and very common words as English.
 - Scanned PDFs are rejected, because text recognition (OCR) is not included.
 - Each question is answered on its own. Earlier questions are not remembered.
-- The quality of the answers has not been measured yet, only that of the search.
+- The answers were judged by the same model that wrote them.

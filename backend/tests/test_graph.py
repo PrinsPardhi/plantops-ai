@@ -176,6 +176,16 @@ async def test_unreadable_output_gets_one_second_chance() -> None:
 
 
 @pytest.mark.anyio
+async def test_a_repeated_schema_does_not_count_as_no_facts() -> None:
+    """Seen with a real model: it replied with the schema instead of data."""
+    echo = json.dumps({"type": "object", "properties": {"entities": {"type": "array"}}})
+    valid = json.dumps({"entities": [], "relations": [relation()]})
+    extractor = GraphExtractor(ScriptedChat(echo, valid), batch_size=8000, min_confidence=0.6)
+
+    assert len((await extractor.extract(DOCUMENT_ID, [SECTION])).facts) == 1
+
+
+@pytest.mark.anyio
 async def test_long_documents_are_sent_in_parts() -> None:
     empty = '{"entities": [], "relations": []}'
     chat = ScriptedChat(empty, empty)

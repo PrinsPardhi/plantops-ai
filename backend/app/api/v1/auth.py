@@ -6,6 +6,7 @@ from app.auth.permissions import ROLE_PERMISSIONS, Role
 from app.auth.tokens import TokenContent, create_token
 from app.config.auth import AuthSettings
 from app.dependencies.auth import CurrentUserDep
+from app.dependencies.limits import ClientAddressDep, RateLimiterDep
 from app.dependencies.resources import SessionDep
 from app.dependencies.services import UserServiceDep
 from app.dependencies.settings import SettingsDep
@@ -22,9 +23,17 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 
 
 @router.post("/login")
-async def login(request: LoginRequest, session: SessionDep, settings: SettingsDep) -> LoginResponse:
+async def login(
+    request: LoginRequest,
+    session: SessionDep,
+    settings: SettingsDep,
+    limiter: RateLimiterDep,
+    address: ClientAddressDep,
+) -> LoginResponse:
     """Exchange e-mail address and password for a token."""
+    await limiter.check_login(request.email, address)
     user = await authenticate(session, request.email, request.password.get_secret_value())
+    await limiter.forget_login(request.email, address)
     return _create_response(user, settings.auth)
 
 
@@ -34,8 +43,10 @@ async def change_password(
     current_user: CurrentUserDep,
     service: UserServiceDep,
     settings: SettingsDep,
+    limiter: RateLimiterDep,
 ) -> LoginResponse:
     """Change the own password. All existing tokens stop working, so this returns a new one."""
+    await limiter.check_password_change(str(current_user.id))
     user = await service.change_own_password(
         current_user.id,
         request.current_password.get_secret_value(),

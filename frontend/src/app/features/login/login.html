@@ -1,22 +1,70 @@
+<section class="intro">
+  <p class="brand">
+    <app-icon name="logo" [size]="32" />
+    <span>PlantOps <b>AI</b></span>
+  </p>
+  <div class="pitch">
+    <h2>The knowledge of your plant, one question away.</h2>
+    <ul>
+      @for (feature of features; track feature.title) {
+        <li>
+          <app-icon [name]="feature.icon" />
+          <div>
+            <strong>{{ feature.title }}</strong>
+            <p>{{ feature.text }}</p>
+          </div>
+        </li>
+      }
+    </ul>
+  </div>
+  <p class="footer">For manufacturing and maintenance teams</p>
+</section>
+
 <main>
-  <p class="brand">PlantOps AI</p>
-  <h1>Sign in</h1>
-  <form (submit)="signIn($event, email.value, password.value)">
-    <label for="email">E-mail address</label>
-    <input #email id="email" type="email" autocomplete="username" required />
-    <label for="password">Password</label>
-    <input
-      #password
-      id="password"
-      type="password"
-      autocomplete="current-password"
-      maxlength="128"
-      required
-    />
-    @if (error(); as message) {
-      <p class="error" role="alert">{{ message }}</p>
-    }
-    <button type="submit" class="primary" [disabled]="isBusy()">Sign in</button>
-  </form>
-  <p class="hint">Ask your administrator if you have no account or forgot your password.</p>
+  <div class="panel">
+    <p class="brand small-screen">
+      <app-icon name="logo" [size]="32" />
+      <span>PlantOps <b>AI</b></span>
+    </p>
+    <h1>Sign in</h1>
+    <p class="subtitle">Welcome back. Use the account of your plant.</p>
+    <form (submit)="signIn($event, email.value, password.value)">
+      <label for="email">E-mail address</label>
+      <input
+        #email
+        id="email"
+        type="email"
+        autocomplete="username"
+        placeholder="name@company.com"
+        required
+      />
+      <label for="password">Password</label>
+      <div class="password">
+        <input
+          #password
+          id="password"
+          [type]="isPasswordVisible() ? 'text' : 'password'"
+          autocomplete="current-password"
+          maxlength="128"
+          required
+        />
+        <button
+          type="button"
+          class="toggle"
+          aria-controls="password"
+          [attr.aria-label]="isPasswordVisible() ? 'Hide password' : 'Show password'"
+          (click)="isPasswordVisible.set(!isPasswordVisible())"
+        >
+          {{ isPasswordVisible() ? 'Hide' : 'Show' }}
+        </button>
+      </div>
+      @if (error(); as message) {
+        <p class="error" role="alert">{{ message }}</p>
+      }
+      <button type="submit" class="primary" [disabled]="isBusy()">
+        {{ isBusy() ? 'Signing in…' : 'Sign in' }}
+      </button>
+    </form>
+    <p class="hint">Ask your administrator if you have no account or forgot your password.</p>
+  </div>
 </main>

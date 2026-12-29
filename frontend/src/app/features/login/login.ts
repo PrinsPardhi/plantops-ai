@@ -4,9 +4,17 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { finalize } from 'rxjs';
 import { ApiError } from '../../core/api/api-error';
 import { AuthService } from '../../core/auth/auth.service';
+import { Icon, IconName } from '../../shared/ui/icon/icon';
+
+interface Feature {
+  readonly icon: IconName;
+  readonly title: string;
+  readonly text: string;
+}
 
 @Component({
   selector: 'app-login',
+  imports: [Icon],
   templateUrl: './login.html',
   styleUrl: './login.scss',
 })
@@ -16,6 +24,24 @@ export class Login {
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
 
+  protected readonly features: readonly Feature[] = [
+    {
+      icon: 'documents',
+      title: 'Answers with sources',
+      text: 'Every answer shows the manuals and reports it is based on.',
+    },
+    {
+      icon: 'agents',
+      title: 'Connected knowledge',
+      text: 'See how machines, parts and incidents belong together.',
+    },
+    {
+      icon: 'approval',
+      title: 'You stay in control',
+      text: 'Maintenance tasks are only saved after your approval.',
+    },
+  ];
+  protected readonly isPasswordVisible = signal(false);
   protected readonly isBusy = signal(false);
   protected readonly error = signal<string | null>(null);
 

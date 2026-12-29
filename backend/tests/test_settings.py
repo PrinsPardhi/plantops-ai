@@ -53,7 +53,7 @@ def test_database_password_is_escaped() -> None:
     settings = Settings(_env_file=None, postgres_password="p@ss/word")  # noqa: S106
 
     assert settings.sqlalchemy_url == (
-        "postgresql+asyncpg://plantops:p%40ss%2Fword@localhost:5432/plantops"
+        "postgresql+asyncpg://plantops:p%40ss%2Fword@127.0.0.1:5432/plantops"
     )
 
 

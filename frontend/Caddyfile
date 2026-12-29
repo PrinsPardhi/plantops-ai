@@ -1,0 +1,50 @@
+# The only part that is reachable from outside: pages, and the way to the API.
+# With a real domain in SITE_ADDRESS, Caddy gets and renews an HTTPS certificate by itself.
+{$SITE_ADDRESS} {
+	encode {
+		# Not for event streams: compressing would hold back the words of an answer.
+		match {
+			header Content-Type text/html*
+			header Content-Type text/css*
+			header Content-Type text/javascript*
+			header Content-Type application/json*
+		}
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		# Angular writes its component styles into the page, which needs 'unsafe-inline' for styles.
+		Content-Security-Policy "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+		-Server
+	}
+
+	# Says which services are down. Only useful for the operators, inside the network.
+	# In a "handle" of its own: Caddy would run a plain "respond" only after the one below.
+	handle /api/v1/ready {
+		respond 404
+	}
+
+	@api path /api/* /mcp/*
+	handle @api {
+		request_body {
+			max_size 21MB
+		}
+		reverse_proxy api:8000
+	}
+
+	# /metrics is not forwarded, so it ends here like every unknown path.
+	handle {
+		root * /srv
+		# File names of scripts and styles contain a hash of their content.
+		@hashed path_regexp -[A-Z0-9]{8}\.(js|css)$
+		header @hashed Cache-Control "public, max-age=31536000, immutable"
+		# Everything else is checked for a newer version, above all the page itself.
+		@changing not path_regexp -[A-Z0-9]{8}\.(js|css)$
+		header @changing Cache-Control no-cache
+		try_files {path} /index.html
+		file_server
+	}
+}

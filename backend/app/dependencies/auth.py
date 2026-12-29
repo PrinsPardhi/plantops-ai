@@ -17,6 +17,7 @@ from app.auth.permissions import ROLE_PERMISSIONS, Permission, Role
 from app.auth.tokens import NotSignedInError, read_token
 from app.config.settings import Settings
 from app.core.exceptions import AppError
+from app.core.request_context import tenant_id_var
 from app.core.resources import Resources
 from app.dependencies.resources import ResourcesDep
 from app.dependencies.settings import SettingsDep
@@ -59,6 +60,7 @@ async def authenticate(raw_token: str, settings: Settings, resources: Resources)
         user = await find_user_by_id(session, token.user_id)
     if user is None or not user.is_active or user.token_version != token.version:
         raise NotSignedInError
+    tenant_id_var.set(user.tenant_id)
     return CurrentUser(
         id=user.id,
         tenant_id=user.tenant_id,

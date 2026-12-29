@@ -55,11 +55,14 @@ def create_worker(agent: AgentName, gather: Gather) -> WorkerNode:
 
         report(StepStatus.RUNNING, state["task"]["instruction"])
         attempt = 1
+        last_error: str | None = None
         while True:
             try:
                 async with asyncio.timeout(settings.tool_timeout_seconds):
                     if tool:
-                        evidence = await gather_with_tool(tool, state, runtime.context)
+                        evidence = await gather_with_tool(
+                            tool, state, runtime.context, last_error=last_error
+                        )
                     else:
                         evidence = await gather(state, runtime.context)
                 break
@@ -86,6 +89,7 @@ def create_worker(agent: AgentName, gather: Gather) -> WorkerNode:
                 report(StepStatus.RETRYING, message)
                 await asyncio.sleep(settings.retry_delay_seconds * attempt)
                 attempt += 1
+                last_error = message
         report(
             StepStatus.DONE, f"Sources found: {len(evidence)}", [item["title"] for item in evidence]
         )

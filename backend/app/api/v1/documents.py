@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, Query, UploadFile, status
 
 from app.auth.permissions import Permission
 from app.dependencies.auth import require
+from app.dependencies.limits import limit_uploads
 from app.dependencies.services import DocumentServiceDep, JobQueueDep
 from app.dependencies.settings import SettingsDep
 from app.schemas.document import DocumentListResponse, DocumentResponse
@@ -14,9 +15,11 @@ from app.schemas.document import DocumentListResponse, DocumentResponse
 router = APIRouter(prefix="/documents", tags=["documents"])
 
 CAN_MANAGE = [Depends(require(Permission.MANAGE_DOCUMENTS))]
+# These start a background job.
+CAN_PROCESS = [*CAN_MANAGE, Depends(limit_uploads)]
 
 
-@router.post("/upload", status_code=status.HTTP_202_ACCEPTED, dependencies=CAN_MANAGE)
+@router.post("/upload", status_code=status.HTTP_202_ACCEPTED, dependencies=CAN_PROCESS)
 async def upload_document(
     file: UploadFile,
     service: DocumentServiceDep,
@@ -45,7 +48,7 @@ async def read_document(document_id: UUID, service: DocumentServiceDep) -> Docum
     return DocumentResponse.model_validate(await service.get(document_id))
 
 
-@router.post("/{document_id}/retry", status_code=status.HTTP_202_ACCEPTED, dependencies=CAN_MANAGE)
+@router.post("/{document_id}/retry", status_code=status.HTTP_202_ACCEPTED, dependencies=CAN_PROCESS)
 async def retry_document(
     document_id: UUID, service: DocumentServiceDep, queue: JobQueueDep
 ) -> DocumentResponse:
@@ -53,7 +56,7 @@ async def retry_document(
     return DocumentResponse.model_validate(await service.retry(document_id, queue))
 
 
-@router.post("/{document_id}/graph", status_code=status.HTTP_202_ACCEPTED, dependencies=CAN_MANAGE)
+@router.post("/{document_id}/graph", status_code=status.HTTP_202_ACCEPTED, dependencies=CAN_PROCESS)
 async def rebuild_graph(
     document_id: UUID, service: DocumentServiceDep, queue: JobQueueDep
 ) -> DocumentResponse:

@@ -1,19 +1,11 @@
 import { DatePipe } from '@angular/common';
 import { Component, input, output, signal } from '@angular/core';
 import {
-  DocumentStatus,
+  DOCUMENT_STATUS_LABELS,
   isInProgress,
   PlantDocument,
 } from '../../../core/documents/document.model';
 import { FileSizePipe } from '../../../shared/ui/file-size/file-size.pipe';
-
-const STATUS_LABELS: Record<DocumentStatus, string> = {
-  pending: 'Waiting',
-  processing: 'Processing',
-  ready: 'Ready',
-  failed: 'Failed',
-  superseded: 'Old version',
-};
 
 @Component({
   selector: 'app-document-table',
@@ -31,7 +23,7 @@ export class DocumentTable {
   /** The document whose delete button was pressed once and needs a second click. */
   protected readonly confirmingId = signal<string | null>(null);
 
-  protected readonly statusLabels = STATUS_LABELS;
+  protected readonly statusLabels = DOCUMENT_STATUS_LABELS;
   protected readonly isInProgress = isInProgress;
 
   protected confirmDelete(document: PlantDocument): void {

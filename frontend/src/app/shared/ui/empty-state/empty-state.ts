@@ -10,26 +10,28 @@ import { Icon, IconName } from '../icon/icon';
     <h2>{{ heading() }}</h2>
     <p>{{ message() }}</p>
   `,
+  host: { class: 'card' },
   styles: `
     :host {
       display: grid;
+      align-content: center;
       justify-items: center;
       gap: 8px;
-      padding: 64px 24px;
-      border: 1px solid var(--color-border);
-      border-radius: var(--radius);
-      background: var(--color-surface);
+      padding: 56px 24px;
       text-align: center;
     }
     app-icon {
+      margin-bottom: 8px;
+      padding: 16px;
+      border-radius: 50%;
+      background: var(--color-link-soft);
       color: var(--color-link);
     }
     h2 {
-      font-size: 17px;
-      font-weight: 600;
+      font-size: 19px;
     }
     p {
-      max-width: 52ch;
+      max-width: 56ch;
       color: var(--color-text-muted);
     }
   `,

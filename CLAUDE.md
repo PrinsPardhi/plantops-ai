@@ -8,15 +8,19 @@ We are building PlantOps AI, an enterprise-grade Agentic RAG and Knowledge Intel
 
 - Phase 0 (project foundation), Phase 1 (basic RAG), Phase 2 (advanced retrieval), Phase 3 (GraphRAG), Phase 4 (agents), Phase 5 (MCP) and Phase 6 (observability and evaluation): code complete, automated checks pass.
 - New metrics belong in `app/observability/metrics.py` and must not contain IDs or texts. New prompts need a `name`.
-- Prometheus, Tempo, Loki and Grafana were run with the API and the worker. Not verified yet: Langfuse and LangSmith with an account, and all answer metrics of `app.evaluation.evaluate`, because they need a language model.
-- Upload, worker, versions, search and deletion were run with the real PostgreSQL, Redis and Qdrant and the local embedding model, including an outage of Qdrant. Neo4j is tested for real. Not verified yet: any DeepInfra call, including the extraction of graph facts. The similarity threshold (0.4) is a starting value that needs tuning with the real embedding model.
-- The `advanced` strategy has only been tested with a fake language model, and was not part of the benchmark in `docs/benchmark.md`.
-- Phase 7, section 1 (sign-in, roles, tenant isolation) is complete. New routes belong under `protected` in `api/v1/router.py`. Failed sign-ins are not limited yet; that belongs to the rate limiting in Phase 7, section 3.
-- The agents have only been tested with prepared model replies. The manufacturing tables contain fictional data from `app.manufacturing.load_sample_data`.
+- Prometheus, Tempo, Loki and Grafana were run with the API and the worker. Not verified yet: Langfuse and LangSmith with an account.
+- Upload, worker, versions, search and deletion were run with the real PostgreSQL, Redis and Qdrant and the local embedding model, including an outage of Qdrant. Neo4j is tested for real. DeepInfra was run with `google/gemma-4-26B-A4B-it` and `BAAI/bge-m3`: chat, graph extraction, agents, approval and the answer metrics, only with the sample data. The similarity threshold (0.4) was not tuned.
+- JSON replies must send an exact schema (`generate_structured`), because models ignore formats that are only described, or reply with the schema itself.
+- The `advanced` strategy was tried with one live question, and was not part of the benchmark in `docs/benchmark.md`.
+- Phase 7, section 1 (sign-in, roles, tenant isolation) is complete. New routes belong under `protected` in `api/v1/router.py`. Costly routes also need a limit from `dependencies/limits.py`.
+- The automatic tests of the agents use prepared model replies. Three questions were tried live. The manufacturing tables contain fictional data from `app.manufacturing.load_sample_data`.
+- Answers may use bold text, lists and tables. The page draws charts only from numbers in those tables or from `SourceResponse.table`, never from extra model output (`docs/architecture.md`). Shared styles (`card`, `pill`, `with-aside`) are in `styles.scss`.
 - MCP servers are mounted under `/mcp/<name>/` and use the API's sign-in token. New tools go through `ToolServices.open()`, and agents may only use tools listed in `AGENT_TOOLS`.
 - Phase 7, section 2 (Celery queue, retries, stored files, document versions) is complete. Uploads need the worker if `PLANTOPS_QUEUE__MODE=celery`.
-- The remaining sections of Phase 7 (3 to 8) are approved.
-- Setup commands are in `README.md`; the structure and decisions are in `docs/architecture.md`, `docs/retrieval.md`, `docs/graph.md`, `docs/agents.md`, `docs/mcp.md`, `docs/observability.md` and `docs/evaluation.md`.
+- Phase 7, sections 3 to 8 (limits, token budget, fallback model, performance, deployment, end-to-end tests, final documentation) are code complete. `docs/review.md` lists what is not proven.
+- The production Compose file was run on this machine with `SITE_ADDRESS=localhost`, including backup and recovery. Not verified yet: a public server and the CI workflow on GitHub.
+- The production containers have a read-only file system: libraries may only write to `/models` and `/tmp`. The page has a strict Content Security Policy, so no inline scripts.
+- Setup commands are in `README.md`; the structure and decisions are in `docs/architecture.md`, `docs/retrieval.md`, `docs/graph.md`, `docs/agents.md`, `docs/mcp.md`, `docs/observability.md`, `docs/evaluation.md`, `docs/performance.md` and `docs/deployment.md`.
 
 Update this section at the end of every phase.
 

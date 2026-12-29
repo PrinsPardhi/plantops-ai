@@ -118,6 +118,19 @@ def postgres_settings() -> Settings:
         pytest.skip("PostgreSQL is not running")
 
 
+@pytest.fixture
+def redis_url() -> str:
+    """The developer's Redis. Tests that use it must remove what they create."""
+    real = Settings()
+    try:
+        with socket.create_connection(("127.0.0.1", real.redis_port), timeout=2):
+            return real.redis_dsn
+    except OSError:
+        if os.environ.get("REQUIRE_SERVICES"):
+            raise
+        pytest.skip("Redis is not running")
+
+
 def sign_in(
     client: TestClient,
     settings: Settings,

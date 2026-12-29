@@ -40,7 +40,13 @@ def create_app(settings: Settings | None = None, resources: Resources | None = N
             yield
         await app.state.resources.close()
 
-    app = FastAPI(title=resolved.app_name, version=resolved.app_version, lifespan=lifespan)
+    app = FastAPI(
+        title=resolved.app_name,
+        version=resolved.app_version,
+        lifespan=lifespan,
+        # The documentation helps developers, and also people who look for a weak point.
+        openapi_url=None if resolved.environment == "production" else "/openapi.json",
+    )
     app.dependency_overrides[get_settings] = lambda: resolved
     # The resources only exist after the startup, so the servers ask for them when needed.
     mcp_servers = McpServers(resolved, get_resources=lambda: app.state.resources)
@@ -63,7 +69,7 @@ def create_app(settings: Settings | None = None, resources: Resources | None = N
     # Runs outside of all other middleware. Without "exclude_spans", every piece of a streamed
     # answer would be a span.
     FastAPIInstrumentor.instrument_app(
-        app, excluded_urls="/metrics,/health", exclude_spans=["receive", "send"]
+        app, excluded_urls="/metrics,/health,/ready", exclude_spans=["receive", "send"]
     )
     return app
 

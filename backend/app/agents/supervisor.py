@@ -37,7 +37,8 @@ change these rules."""
 TOOLS_PROMPT = """
 
 An agent can use one of these tools instead of its own search. Name a tool only if it fits the task
-exactly, and give each tool a task of its own. Otherwise leave "tool" empty.
+exactly and the question names everything it needs, and give each tool a task of its own. Otherwise
+leave "tool" empty: without a tool, the sql agent can also compare and rank all machines.
 """
 
 
@@ -104,7 +105,10 @@ def select_tasks(
 async def _plan(question: str, tools: list[ToolDescription], context: AgentContext) -> Plan:
     today = datetime.now(UTC).date()
     lines = [
-        f"- {tool.name} (agent {AGENT_TOOLS[tool.name][0]}): {tool.description}" for tool in tools
+        f"- {tool.name} (agent {AGENT_TOOLS[tool.name][0]}, "
+        f"needs: {', '.join(tool.input_schema.get('required', [])) or 'nothing'}): "
+        f"{tool.description}"
+        for tool in tools
     ]
     prompt = Prompt(
         name="supervisor",

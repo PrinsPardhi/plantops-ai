@@ -8,7 +8,7 @@ they may come from different providers.
 import hashlib
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
-from typing import Protocol
+from typing import Any, Protocol
 
 
 @dataclass(frozen=True)
@@ -19,6 +19,9 @@ class Prompt:
     user: str
     # Says in metrics and traces what the model was asked to do.
     name: str = "other"
+    # The shape of the reply, if it has to be JSON. Providers that can enforce it should do so. The
+    # caller still checks the reply, because not every provider or model can.
+    json_schema: dict[str, Any] | None = None
 
     @property
     def version(self) -> str:

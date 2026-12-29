@@ -1,46 +1,72 @@
-<app-page-header heading="Dashboard" description="System status and workspaces at a glance." />
+<app-page-header heading="Dashboard" description="Your plant knowledge at a glance." />
 
-<section class="status" aria-labelledby="status-heading">
-  @let status = apiStatus();
-  <div class="status-title">
-    <h2 id="status-heading">System status</h2>
-    <app-status-badge [state]="status.state" />
+<dl class="tiles">
+  @for (tile of tiles(); track tile.label) {
+    <div class="card">
+      <dt>{{ tile.label }}</dt>
+      <dd class="figure">{{ tile.value }}</dd>
+      <dd class="note">{{ tile.note }}</dd>
+    </div>
+  }
+</dl>
+
+<div class="with-aside">
+  <div>
+    <h2 class="section-heading">Workspaces</h2>
+    <ul class="workspaces">
+      @for (workspace of workspaces; track workspace.path) {
+        <li>
+          <a class="card" [routerLink]="workspace.path">
+            <app-icon [name]="workspace.icon" />
+            <span>
+              <strong>{{ workspace.name }}</strong>
+              <span class="note">{{ workspace.description }}</span>
+            </span>
+          </a>
+        </li>
+      }
+    </ul>
+
+    <h2 class="section-heading">Recent documents</h2>
+    <div class="card recent">
+      @for (document of recentDocuments(); track document.id) {
+        <div class="document">
+          <app-icon name="documents" />
+          <strong>{{ document.file_name }}</strong>
+          <span class="note">{{ document.created_at | date: 'mediumDate' }}</span>
+          <span class="pill" [class]="document.status">{{ statusLabels[document.status] }}</span>
+        </div>
+      } @empty {
+        <p class="note">{{ emptyText() }}</p>
+      }
+    </div>
   </div>
-  @switch (status.state) {
-    @case ('online') {
-      <dl>
-        <div>
-          <dt>Service</dt>
-          <dd>{{ status.details.service }}</dd>
-        </div>
-        <div>
-          <dt>Version</dt>
-          <dd>{{ status.details.version }}</dd>
-        </div>
-        <div>
-          <dt>Environment</dt>
-          <dd>{{ status.details.environment }}</dd>
-        </div>
-      </dl>
-    }
-    @case ('offline') {
-      <p>{{ status.reason }} The status refreshes every 30 seconds.</p>
-    }
-    @default {
-      <p>Contacting the API.</p>
-    }
-  }
-</section>
 
-<h2 class="section-heading">Workspaces</h2>
-<ul>
-  @for (workspace of workspaces; track workspace.path) {
-    <li>
-      <a [routerLink]="workspace.path">
-        <app-icon [name]="workspace.icon" />
-        <strong>{{ workspace.name }}</strong>
-        <span>{{ workspace.description }}</span>
-      </a>
-    </li>
-  }
-</ul>
+  <aside>
+    <section class="card" aria-labelledby="status-heading">
+      @let status = apiStatus();
+      <div class="status-title">
+        <h2 id="status-heading">System status</h2>
+        <app-status-badge [state]="status.state" />
+      </div>
+      @switch (status.state) {
+        @case ('online') {
+          <dl class="details">
+            <dt>Service</dt>
+            <dd>{{ status.details.service }}</dd>
+            <dt>Version</dt>
+            <dd>{{ status.details.version }}</dd>
+            <dt>Environment</dt>
+            <dd>{{ status.details.environment }}</dd>
+          </dl>
+        }
+        @case ('offline') {
+          <p class="note">{{ status.reason }} The status refreshes every 30 seconds.</p>
+        }
+        @default {
+          <p class="note">Contacting the API.</p>
+        }
+      }
+    </section>
+  </aside>
+</div>

@@ -1,11 +1,13 @@
 """Gets data instead of text from a language model.
 
-Works with every ChatProvider, because the format is requested in the prompt and checked here.
+Works with every ChatProvider: the format is requested in the prompt, enforced by the provider if it
+can, and always checked here.
 The caller receives a validated object or an error, never unchecked JSON.
 """
 
 import json
 import logging
+from typing import Any
 
 from pydantic import BaseModel, ValidationError
 
@@ -27,16 +29,26 @@ class InvalidModelOutputError(AppError):
 
 
 async def generate_structured[Model: BaseModel](
-    chat: ChatProvider, prompt: Prompt, model: type[Model]
+    chat: ChatProvider,
+    prompt: Prompt,
+    model: type[Model],
+    *,
+    schema: dict[str, Any] | None = None,
 ) -> Model:
-    """Ask for JSON that fits ``model``. A wrong reply gets one second chance."""
+    """Ask for JSON that fits ``model``. A wrong reply gets one second chance.
+
+    ``schema`` can ask for more than ``model`` checks, if the caller checks the details itself.
+    """
+    schema = schema or model.model_json_schema()
     system = (
         f"{prompt.system}\n\nReply only with JSON that follows this JSON schema:\n"
-        f"{json.dumps(model.model_json_schema())}"
+        f"{json.dumps(schema)}"
     )
     user = prompt.user
     for _ in range(MAX_ATTEMPTS):
-        reply = await chat.generate(Prompt(name=prompt.name, system=system, user=user))
+        reply = await chat.generate(
+            Prompt(name=prompt.name, system=system, user=user, json_schema=schema)
+        )
         try:
             return model.model_validate_json(_find_json(reply))
         except ValidationError as error:

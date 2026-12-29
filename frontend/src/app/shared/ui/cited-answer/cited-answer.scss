@@ -1,36 +1,102 @@
 h3 {
-  margin: 20px 0 8px;
-  color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: 16px;
   font-weight: 600;
 }
 
+.sources {
+  margin: 20px 0 8px;
+  color: var(--color-text-muted);
+  font-size: 14px;
+}
+
 .answer {
+  display: grid;
+  gap: 10px;
+  line-height: 1.65;
   overflow-wrap: anywhere;
-  white-space: pre-wrap;
+
+  /* Long lines are hard to read, so the text stays narrower than its box. */
+  p,
+  ul,
+  ol {
+    max-width: 100ch;
+    margin: 0;
+  }
+
+  ul,
+  ol {
+    padding-left: 26px;
+  }
+
+  li {
+    margin-bottom: 6px;
+    padding-left: 4px;
+
+    &::marker {
+      color: var(--color-link);
+      font-weight: 600;
+    }
+  }
+
+  .table-scroll {
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+  }
 
   button {
     margin: 0 2px;
-    padding: 0 6px;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius);
-    background: var(--color-bg);
+    padding: 0 7px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--color-link-soft);
     color: var(--color-link);
     font: inherit;
     font-size: 13px;
     font-weight: 600;
     cursor: pointer;
+
+    &:hover {
+      background: var(--color-link);
+      color: #ffffff;
+    }
   }
 }
 
+th,
+td {
+  padding: 9px 16px;
+}
+
 details {
-  border-top: 1px solid var(--color-border);
+  margin-bottom: 8px;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+
+  &[open] summary {
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .note {
+    padding: 10px 16px;
+    border-top: 1px solid var(--color-border);
+    font-size: 13px;
+  }
+
+  .table-scroll {
+    max-height: 360px;
+    overflow-y: auto;
+  }
 }
 
 summary {
-  padding: 10px 0;
+  padding: 10px 14px;
   overflow-wrap: anywhere;
   cursor: pointer;
+
+  &:hover {
+    background: var(--color-subtle);
+  }
 }
 
 .number {
@@ -45,16 +111,9 @@ summary {
 }
 
 blockquote {
-  margin: 0 0 12px;
-  padding: 12px 16px;
-  border-radius: var(--radius);
-  background: var(--color-bg);
+  max-width: 100ch;
+  margin: 0;
+  padding: 14px 16px;
   overflow-wrap: anywhere;
   white-space: pre-line;
-}
-
-.note {
-  padding: 0 0 12px;
-  color: var(--color-text-muted);
-  font-size: 13px;
 }

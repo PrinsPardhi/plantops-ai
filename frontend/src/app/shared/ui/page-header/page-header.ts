@@ -13,7 +13,7 @@ import { Component, input } from '@angular/core';
       margin-bottom: 24px;
     }
     h1 {
-      font-size: 24px;
+      font-size: 26px;
       font-weight: 600;
       line-height: 1.3;
     }

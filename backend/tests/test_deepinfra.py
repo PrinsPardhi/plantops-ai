@@ -23,6 +23,10 @@ class FakeDeepInfra(ThreadingHTTPServer):
     def __init__(self) -> None:
         super().__init__(("127.0.0.1", 0), FakeDeepInfraHandler)
         self.requests: list[tuple[str, dict[str, Any], str | None]] = []
+        self.answer = ["Hello", " world"]
+        # Clear it to let every request wait.
+        self.may_answer = threading.Event()
+        self.may_answer.set()
 
 
 class FakeDeepInfraHandler(BaseHTTPRequestHandler):
@@ -31,6 +35,7 @@ class FakeDeepInfraHandler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:  # noqa: N802 - the name is required by http.server
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         self.server.requests.append((self.path, body, self.headers["Authorization"]))
+        self.server.may_answer.wait(timeout=60)
         if self.server.status != 200:
             self._send("application/json", json.dumps({"error": {"message": "failed"}}))
         elif self.path.endswith("/embeddings"):
@@ -42,11 +47,13 @@ class FakeDeepInfraHandler(BaseHTTPRequestHandler):
             answer = {"object": "list", "model": body["model"], "data": data, "usage": usage}
             self._send("application/json", json.dumps(answer))
         elif body.get("stream"):
-            events = [json.dumps(_completion("delta", text)) for text in ("Hello", " world")]
+            events = [json.dumps(_completion("delta", text)) for text in self.server.answer]
             stream = "".join(f"data: {event}\n\n" for event in [*events, "[DONE]"])
             self._send("text/event-stream", stream)
         else:
-            self._send("application/json", json.dumps(_completion("message", "Hello world")))
+            self._send(
+                "application/json", json.dumps(_completion("message", "".join(self.server.answer)))
+            )
 
     def _send(self, content_type: str, text: str) -> None:
         content = text.encode()
@@ -96,6 +103,22 @@ def test_chat_sends_the_configured_model_and_key(
     assert body["model"] == "test/chat-model"
     assert body["max_tokens"] == deepinfra_settings.llm_max_tokens
     assert [message["role"] for message in body["messages"]] == ["system", "user"]
+
+
+def test_the_provider_enforces_the_format_of_data(
+    server: FakeDeepInfra, deepinfra_settings: Settings
+) -> None:
+    schema = {"type": "object", "properties": {"machine": {"type": "string"}}}
+    chat = create_chat_provider(deepinfra_settings)
+
+    asyncio.run(chat.generate(Prompt(system="Rules", user="Question", json_schema=schema)))
+    asyncio.run(chat.generate(PROMPT))
+
+    data, text = (body for _, body, _ in server.requests)
+    assert data["response_format"]["type"] == "json_schema"
+    assert data["response_format"]["json_schema"]["schema"] == schema
+    assert data["max_tokens"] == deepinfra_settings.llm_max_tokens
+    assert "response_format" not in text
 
 
 def test_chat_can_be_streamed(server: FakeDeepInfra, deepinfra_settings: Settings) -> None:

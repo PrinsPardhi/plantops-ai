@@ -110,6 +110,7 @@ replaces the streamed text. Errors need their own event because status 200 has a
 | `graph/` | Extracts facts, checks them and follows their relations. Only `repository.py` contains Cypher | `ingestion/`, `retrieval/`, `services/` |
 | `evaluation/` | Measures search and answers with a fixed set of questions. See [Evaluation](evaluation.md) | Run by hand |
 | `observability/` | Metrics, traces and model costs. See [Observability](observability.md) | All modules |
+| `limits/` | Request limits and token budgets, counted in memory or Redis | `dependencies/`, `mcp/`, `core/` |
 | `rag/` | Prompt and citation rules | `services/` |
 | `ai/` | AI providers. The only module that knows DeepInfra | `ingestion/`, `retrieval/`, `services/` |
 | `repositories/` | Database queries | `services/` |
@@ -125,6 +126,19 @@ replaces the streamed text. Errors need their own event because status 200 has a
 `ai/interfaces.py` describes what the application needs: `ChatProvider` and `EmbeddingProvider`. To add
 a provider, write a class with the same methods, then add it to `ai/factory.py` and to the allowed
 values in `config/settings.py`. Nothing else changes. The tests use the same idea for their fakes.
+
+### When something fails
+
+| Failure | What happens |
+| --- | --- |
+| First language model | The second one takes over, if configured. A started answer is never continued by another model |
+| PostgreSQL | Status 503. Waiting for a connection and for a query is limited |
+| Redis | Questions still work. Limits are counted per process, and uploads can be tried again later |
+| Neo4j | Text search still works |
+| Reranker | The order of the hybrid search is used |
+| API or worker crash | Nothing is lost: a new worker looks for unfinished documents |
+
+`/health` says whether the process runs, and `/ready` whether it can answer questions.
 
 ### What happens to a request
 
@@ -155,6 +169,19 @@ Unexpected errors are logged in full, but the client only sees a generic message
 | `app/core/` | Services used across the app: API access, documents and backend health |
 | `app/shared/layout/` | The frame around each page: shell, sidebar and header |
 | `app/shared/ui/` | Small reusable components without business logic |
+| `styles.scss` | Colours, buttons, cards, tables and states that every page shares |
+
+### How an answer becomes text, tables and charts
+
+1. The prompt (`app/rag/prompt.py`) allows a small part of Markdown: bold text, lists and tables.
+2. `cited-answer/answer-blocks.ts` turns it into typed blocks. Angular escapes their text, so an answer can
+   never bring HTML, links or images into the page.
+3. `data-chart/chart-data.ts` decides whether a table suits a chart. Named rows become bars, and values over
+   time become lines. Tables with mixed units, codes or more than four lines stay tables.
+
+The language model never provides data for a chart separately. In the chat, a chart shows the numbers of the
+table in the answer. For agents, it shows the rows of the database (`SourceResponse.table`), which no model has
+changed. The table is always near the chart. No chart library is used, because bars and lines need little code.
 | `app/features/` | One folder per page, downloaded when the page is first opened |
 
 Features use `core` and `shared`, but never import from each other.
@@ -172,9 +199,18 @@ RxJS handles requests, streams and polling; signals hold what the page shows.
 | Leaked API key | The key stays in the backend and is masked in settings |
 | Sensitive data in logs | Questions, answers and document text are not written to the log |
 | SQL injection | All queries use SQLAlchemy parameters |
+| Guessed passwords | Failed sign-ins are limited per address and computer, also for the right password afterwards |
+| Overload or a surprising bill | Limits per user, a size limit for prompts and a daily token budget per tenant |
+| Insecure production setup | The start fails without passwords and the sign-in secret. Only the proxy is reachable |
 
-The protection against hidden instructions lowers the risk but cannot remove it. That becomes more
-important once agents can perform actions.
+**Instructions hidden in documents** are answered in layers, because no single one is certain:
+
+1. Invisible characters are removed (`ingestion/untrusted_text.py`), and suspicious text is reported in the
+   log and as a metric. It is not blocked: a security manual may contain such sentences.
+2. The prompt marks documents as data. This is a request to the model, not a protection.
+3. An answer without a valid citation is not shown.
+4. The model has no rights. Searches are limited to the tenant, tools to the role of the user, and a person
+   approves every change. This layer also works when the others fail.
 
 Every document, chunk and search carries a tenant ID, and both indexes and all document queries filter
 by it. `get_tenant_id` in `dependencies/services.py` is the only place that decides the tenant of a
@@ -224,7 +260,11 @@ request with token -> signature and expiry -> load user -> permission of the rou
 | The latest evaluation is stored in PostgreSQL | The page and Prometheus read the same numbers |
 | The file name is embedded together with each chunk | A chunk like "the flow was too low" does not say which machine it is about |
 | Application code runs outside Docker during development | Faster reloads, easier debugging, less memory |
-| The health check does not query the databases | It answers "is the process running?", even when a database is down |
+| The health check does not query the databases | It answers "is the process running?", even when a database is down. `/ready` asks them |
+| Limits also work without Redis | Each process then counts alone. Neither the application nor the protection stops |
+| Token budgets use estimates | They work for every provider and before a call. The price is less precision |
+| Caddy is the reverse proxy | It gets HTTPS certificates by itself and also serves the Angular files |
+| Only PostgreSQL is backed up | It contains the original files, so `jobs/reindex.py` can rebuild Qdrant and Neo4j |
 | Plain ASGI middleware | Passes streamed answers through without delay |
 | Python's standard `logging` with a small JSON formatter | No extra dependency for a simple need |
 | Database ports are only reachable from this machine | Redis and Qdrant run without a password locally |

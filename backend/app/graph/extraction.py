@@ -39,15 +39,16 @@ class ProposedRelation(BaseModel):
 
 
 class Extraction(BaseModel):
-    entities: list[ProposedEntity] = []
-    relations: list[ProposedRelation] = []
+    entities: list[ProposedEntity]
+    relations: list[ProposedRelation]
 
 
 class _RawExtraction(BaseModel):
     """Items are checked one by one, so one bad item does not discard all others."""
 
-    entities: list[dict[str, Any]] = []
-    relations: list[dict[str, Any]] = []
+    # Required: a model may reply with the schema itself, which must not count as "no facts".
+    entities: list[dict[str, Any]]
+    relations: list[dict[str, Any]]
 
 
 _RULES = "\n".join(
@@ -83,10 +84,15 @@ class GraphExtractor:
         self._min_confidence = min_confidence
 
     async def extract(self, document_id: UUID, sections: Sequence[SourceSection]) -> DocumentGraph:
-        extraction = Extraction()
+        extraction = Extraction(entities=[], relations=[])
         rejections: list[str] = []
         for batch in _split_into_batches(sections, self._batch_size):
-            raw = await generate_structured(self._chat, _build_prompt(batch), _RawExtraction)
+            raw = await generate_structured(
+                self._chat,
+                _build_prompt(batch),
+                _RawExtraction,
+                schema=Extraction.model_json_schema(),
+            )
             extraction.entities += _check_items(raw.entities, ProposedEntity, rejections)
             extraction.relations += _check_items(raw.relations, ProposedRelation, rejections)
         graph = validate_proposals(

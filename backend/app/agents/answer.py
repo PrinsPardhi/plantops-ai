@@ -20,7 +20,12 @@ async def answer(state: AgentState) -> dict[str, Any]:
         lines.append(f"{statement} {numbers}")
         used.update(finding["evidence"])
     return {
-        "answer": "\n".join(lines) or INSUFFICIENT_EVIDENCE,
+        "answer": _format(lines) or INSUFFICIENT_EVIDENCE,
         "citations": sorted(used),
         "stage": "finished",
     }
+
+
+def _format(lines: list[str]) -> str:
+    """Several findings are easier to read as a list."""
+    return "\n".join(f"- {line}" for line in lines) if len(lines) > 1 else "".join(lines)

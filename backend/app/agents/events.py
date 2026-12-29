@@ -51,6 +51,11 @@ class ApprovalEvent(BaseModel):
     description: str
 
 
+class TableResponse(BaseModel):
+    columns: list[str]
+    rows: list[list[str]]
+
+
 class SourceResponse(BaseModel):
     """The evidence behind a number such as [1] in the answer."""
 
@@ -60,6 +65,8 @@ class SourceResponse(BaseModel):
     location: str | None
     excerpt: str
     document_id: UUID | None
+    # Only manufacturing data has rows, which the page can draw.
+    table: TableResponse | None = None
 
 
 class AgentAnswer(BaseModel):

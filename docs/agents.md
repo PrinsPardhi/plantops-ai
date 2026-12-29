@@ -104,7 +104,7 @@ The ID of the run is the ID of the task, so repeating a step cannot save it twic
 
 | Problem | What happens |
 | --- | --- |
-| An evidence agent fails | It tries again if the cause is temporary. After that, the others continue, and the answer names the gap |
+| An evidence agent fails | It tries again if the cause is temporary, and learns what was wrong. After that, the others continue, and the answer names the gap |
 | A model call of another agent fails | One automatic retry. After that, the run stops, and **Try again** continues at the failed step |
 | The supervisor returns nonsense | The documents are searched for the original question |
 | The reviewer is never satisfied | It stops after `PLANTOPS_AGENTS__MAX_ROUNDS` |
@@ -126,8 +126,9 @@ The ID of the run is the ID of the task, so repeating a step cannot save it twic
 
 ## Known limits
 
-- **The agents have never worked with a real language model.** The tests replace it with prepared
-  replies, because no API key was available. The prompts will probably need tuning.
+- **Only a few questions were tried with a real model** (`google/gemma-4-26B-A4B-it`, 29 December 2026): a
+  ranking, a comparison and a task with approval, each correct in two runs. The automatic tests use prepared
+  replies. Other models may need changes to the prompts.
 - The reviewer is a language model too and can be wrong. Only the check that a finding names existing
   sources is certain.
 - Runs that are stopped or never decided stay in the database.

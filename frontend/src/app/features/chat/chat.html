@@ -1,54 +1,77 @@
 <app-page-header heading="Chat" description="Ask questions about your plant documentation." />
 
-@for (exchange of chat.exchanges(); track exchange.id) {
-  <app-chat-exchange
-    [exchange]="exchange"
-    [canRetry]="!chat.isAnswering()"
-    (retry)="chat.ask(exchange.request)"
-  />
-} @empty {
-  <app-empty-state
-    icon="chat"
-    heading="Ask your first question"
-    message="For example: Why did machine EL-8 overheat? Every answer shows the sources it is based on."
-  />
-}
-
-@if (hasNoDocuments()) {
-  <p class="hint">
-    There are no processed documents yet. <a routerLink="/documents">Upload a document</a> first.
-  </p>
-}
-
-<form (submit)="send($event)">
-  <label for="question">Question</label>
-  <textarea
-    id="question"
-    rows="2"
-    maxlength="2000"
-    [value]="question()"
-    (input)="question.set($any($event.target).value)"
-    (keydown.enter)="sendOnEnter($event)"
-  ></textarea>
-  <div class="controls">
-    <label for="document">Search in</label>
-    <select id="document" (change)="documentId.set($any($event.target).value)">
-      <option value="">All documents</option>
-      @for (document of readyDocuments(); track document.id) {
-        <option [value]="document.id">{{ document.file_name }}</option>
-      }
-    </select>
-    <label for="strategy">Search method</label>
-    <select id="strategy" (change)="strategy.set($any($event.target).value || null)">
-      <option value="">Default</option>
-      @for (option of strategies; track option.value) {
-        <option [value]="option.value">{{ option.label }}</option>
-      }
-    </select>
-    @if (chat.isAnswering()) {
-      <button type="button" class="secondary" (click)="chat.stop()">Stop</button>
-    } @else {
-      <button type="submit" [disabled]="!canSend()">Ask</button>
+<div class="with-aside">
+  <section class="conversation" aria-label="Conversation">
+    @for (exchange of chat.exchanges(); track exchange.id) {
+      <app-chat-exchange
+        [exchange]="exchange"
+        [canRetry]="!chat.isAnswering()"
+        (retry)="chat.ask(exchange.request)"
+      />
+    } @empty {
+      <app-empty-state
+        icon="chat"
+        heading="Ask your first question"
+        message="Every answer shows the sources it is based on. Each question is answered on its own, without the earlier ones."
+      />
     }
-  </div>
-</form>
+
+    @if (hasNoDocuments()) {
+      <p class="hint card">
+        There are no processed documents yet. <a routerLink="/documents">Upload a document</a>
+        first.
+      </p>
+    }
+
+    <form class="card" (submit)="send($event)">
+      <label for="question">Question</label>
+      <textarea
+        id="question"
+        rows="2"
+        maxlength="2000"
+        placeholder="Ask about a machine, a procedure or an incident"
+        [value]="question()"
+        (input)="question.set($any($event.target).value)"
+        (keydown.enter)="sendOnEnter($event)"
+      ></textarea>
+      <div class="controls">
+        <div class="field">
+          <label for="document">Search in</label>
+          <select id="document" (change)="documentId.set($any($event.target).value)">
+            <option value="">All documents</option>
+            @for (document of readyDocuments(); track document.id) {
+              <option [value]="document.id">{{ document.file_name }}</option>
+            }
+          </select>
+        </div>
+        <div class="field">
+          <label for="strategy">Search method</label>
+          <select id="strategy" (change)="strategy.set($any($event.target).value || null)">
+            <option value="">Default</option>
+            @for (option of strategies; track option.value) {
+              <option [value]="option.value">{{ option.label }}</option>
+            }
+          </select>
+        </div>
+        @if (chat.isAnswering()) {
+          <button type="button" class="secondary" (click)="chat.stop()">Stop</button>
+        } @else {
+          <button type="submit" class="primary" [disabled]="!canSend()">Ask</button>
+        }
+      </div>
+    </form>
+  </section>
+
+  <aside>
+    <app-example-list class="card" [examples]="examples" (chosen)="question.set($event)" />
+    <section class="card">
+      <h2>Search methods</h2>
+      <dl>
+        @for (option of strategies; track option.value) {
+          <dt [class.selected]="option.value === strategy()">{{ option.label }}</dt>
+          <dd>{{ option.description }}</dd>
+        }
+      </dl>
+    </section>
+  </aside>
+</div>

@@ -11,6 +11,7 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import InterfaceError, OperationalError
+from sqlalchemy.exc import TimeoutError as PoolTimeoutError
 from starlette.exceptions import HTTPException
 
 from app.core.request_context import request_id_var
@@ -23,8 +24,16 @@ logger = logging.getLogger(__name__)
 class AppError(Exception):
     """An expected failure whose message is safe to show to the client."""
 
-    def __init__(self, message: str, *, code: str = "app_error", status_code: int = 400) -> None:
+    def __init__(
+        self,
+        message: str,
+        *,
+        code: str = "app_error",
+        status_code: int = 400,
+        headers: dict[str, str] | None = None,
+    ) -> None:
         super().__init__(message)
+        self.headers = headers
         self.message = message
         self.code = code
         self.status_code = status_code
@@ -39,7 +48,7 @@ def is_temporary(error: Exception) -> bool:
     if isinstance(error, AppError):
         return error.status_code >= 500
     # TimeoutError and ConnectionError are OSErrors.
-    return isinstance(error, (OSError, OperationalError, InterfaceError))
+    return isinstance(error, (OSError, OperationalError, InterfaceError, PoolTimeoutError))
 
 
 def build_error_response(
@@ -68,15 +77,18 @@ def register_exception_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(AppError)
     async def handle_app_error(_: Request, exc: AppError) -> JSONResponse:
-        return build_error_response(exc.status_code, exc.code, exc.message)
+        return build_error_response(exc.status_code, exc.code, exc.message, headers=exc.headers)
 
-    # asyncpg raises plain ConnectionErrors when PostgreSQL is not running.
+    # asyncpg raises plain ConnectionErrors when PostgreSQL is not running, and TimeoutErrors for
+    # slow queries.
     @app.exception_handler(ConnectionError)
+    @app.exception_handler(TimeoutError)
+    @app.exception_handler(PoolTimeoutError)
     @app.exception_handler(InterfaceError)
     @app.exception_handler(OperationalError)
     async def handle_database_unavailable(_: Request, exc: Exception) -> JSONResponse:
         logger.error("Database unavailable", exc_info=exc)
-        if isinstance(exc, ConnectionError):
+        if isinstance(exc, (OSError, PoolTimeoutError)):
             # SQLAlchemy does not see these, so app/observability/database.py cannot count them.
             DATABASE_ERRORS.labels(type(exc).__name__).inc()
         return build_error_response(
