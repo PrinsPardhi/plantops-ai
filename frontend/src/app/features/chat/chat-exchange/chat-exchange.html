@@ -26,4 +26,8 @@
       }
     }
   </app-cited-answer>
+
+  @if (exchange().state !== 'streaming' && exchange().trace; as trace) {
+    <app-answer-rating [trace]="trace" [canRate]="exchange().state === 'done'" />
+  }
 </article>

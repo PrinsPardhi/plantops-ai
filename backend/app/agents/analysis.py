@@ -47,6 +47,7 @@ async def analysis(state: AgentState, runtime: Runtime[AgentContext]) -> dict[st
         )
     )
     prompt = Prompt(
+        name="analysis",
         system=SYSTEM_PROMPT,
         user=f"{format_evidence(state['evidence'])}\n\n"
         f"<question>\n{escape(state['question'], quote=False)}\n</question>",

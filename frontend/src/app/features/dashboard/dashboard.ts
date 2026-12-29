@@ -36,7 +36,7 @@ export class Dashboard {
     },
     {
       name: 'Analytics',
-      description: 'Review answer quality, usage and system performance.',
+      description: 'See how good the search and the answers are.',
       path: '/analytics',
       icon: 'analytics',
     },

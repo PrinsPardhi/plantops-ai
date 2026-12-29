@@ -33,9 +33,11 @@ def ask(client: TestClient, question: str = QUESTION, **options: object) -> dict
 def stream_events(client: TestClient, question: str = QUESTION) -> list[dict[str, Any]]:
     response = client.post("/api/v1/chat/stream", json={"question": question})
     assert response.headers["content-type"].startswith("text/event-stream")
-    return [
+    trace, *events = [
         json.loads(event.removeprefix("data: ")) for event in response.text.split("\n\n") if event
     ]
+    assert trace["type"] == "trace"
+    return events
 
 
 def test_answer_cites_the_uploaded_report(

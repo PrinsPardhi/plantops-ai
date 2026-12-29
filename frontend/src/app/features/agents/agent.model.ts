@@ -1,4 +1,5 @@
 import { ErrorDetail } from '../../core/api/api-error';
+import { TraceEvent, TraceInfo } from '../../core/quality/quality.model';
 
 /** These types mirror backend/app/agents/events.py. */
 export type AgentName =
@@ -29,6 +30,7 @@ export interface TaskDraft {
 }
 
 export type AgentEvent =
+  | TraceEvent
   | { readonly type: 'started'; readonly run_id: string }
   | { readonly type: 'plan'; readonly intent: string; readonly agents: readonly AgentName[] }
   | {
@@ -69,4 +71,6 @@ export interface AgentRun {
   readonly draft: TaskDraft | null;
   readonly answer: AgentAnswer | null;
   readonly error: string | null;
+  /** The latest request. A run that was continued has several. */
+  readonly trace: TraceInfo | null;
 }

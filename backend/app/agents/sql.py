@@ -26,7 +26,11 @@ class DataRequest(BaseModel):
 async def gather_data(work: WorkerInput, context: AgentContext) -> list[Evidence]:
     today = datetime.now(UTC).date()
     instruction = escape(work["task"]["instruction"], quote=False)
-    prompt = Prompt(system=SYSTEM_PROMPT, user=f"Today is {today}.\n<task>\n{instruction}\n</task>")
+    prompt = Prompt(
+        name="data_queries",
+        system=SYSTEM_PROMPT,
+        user=f"Today is {today}.\n<task>\n{instruction}\n</task>",
+    )
     request = await generate_structured(context.chat, prompt, DataRequest)
     tables = [await context.manufacturing.run_query(query) for query in request.queries]
     return [_to_evidence(table) for table in tables if table.rows]

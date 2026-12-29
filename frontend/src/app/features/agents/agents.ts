@@ -1,4 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { AnswerRating } from '../../shared/ui/answer-rating/answer-rating';
 import { CitedAnswer, CitedSource } from '../../shared/ui/cited-answer/cited-answer';
 import { EmptyState } from '../../shared/ui/empty-state/empty-state';
 import { ErrorMessage } from '../../shared/ui/error-message/error-message';
@@ -37,7 +38,7 @@ const REVIEW_LABELS: Partial<Record<ReviewStatus, string>> = {
 
 @Component({
   selector: 'app-agents',
-  imports: [CitedAnswer, EmptyState, ErrorMessage, PageHeader],
+  imports: [AnswerRating, CitedAnswer, EmptyState, ErrorMessage, PageHeader],
   templateUrl: './agents.html',
   styleUrl: './agents.scss',
 })

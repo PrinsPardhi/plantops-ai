@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter, Depends
 
-from app.api.v1 import agents, auth, chat, documents, graph, health, search, users
+from app.api.v1 import agents, auth, chat, documents, graph, health, quality, search, users
 from app.auth.permissions import Permission
 from app.dependencies.auth import require
 
@@ -18,5 +18,6 @@ protected.include_router(chat.router)
 protected.include_router(agents.router)
 protected.include_router(search.router)
 protected.include_router(graph.router)
+protected.include_router(quality.router)
 protected.include_router(users.router)
 api_v1_router.include_router(protected)

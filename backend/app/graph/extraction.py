@@ -142,4 +142,4 @@ def _build_prompt(sections: list[SourceSection]) -> Prompt:
     parts = [
         f'<section number="{section.number}">\n{section.text}\n</section>' for section in sections
     ]
-    return Prompt(system=SYSTEM_PROMPT, user="\n\n".join(parts))
+    return Prompt(name="graph_extraction", system=SYSTEM_PROMPT, user="\n\n".join(parts))

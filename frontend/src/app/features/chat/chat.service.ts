@@ -25,7 +25,7 @@ export class ChatService {
     const id = this.items().length;
     this.items.update((items) => [
       ...items,
-      { id, request, state: 'streaming', answer: '', citations: [], error: null },
+      { id, request, state: 'streaming', answer: '', citations: [], error: null, trace: null },
     ]);
     this.activeRequest = this.api.postStream<ChatEvent>('/chat/stream', request).subscribe({
       next: (event) => this.apply(id, event),
@@ -45,6 +45,9 @@ export class ChatService {
 
   private apply(id: number, event: ChatEvent): void {
     switch (event.type) {
+      case 'trace':
+        this.change(id, { trace: event });
+        break;
       case 'token':
         this.change(id, { answer: this.items()[id].answer + event.text });
         break;

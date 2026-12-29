@@ -14,6 +14,10 @@ from app.retrieval.types import RetrievedChunk
 CITATION = re.compile(r"(\s*)[\[【](\d+(?:\s*,\s*\d+)*)[\]】]")
 
 
+# The end of a sentence, together with the citations that follow it.
+SENTENCE_END = re.compile(r"(?<=[.!?])(?!\d)((?:\s*\[\d+\])*)\s+")
+
+
 @dataclass(frozen=True)
 class Citation:
     number: int
@@ -24,6 +28,20 @@ class Citation:
 class CitedAnswer:
     text: str
     citations: list[Citation]
+
+
+def split_sentences(text: str) -> list[str]:
+    """Split a checked answer. Every sentence keeps its citations."""
+    parts = SENTENCE_END.sub(r"\1\n", text).split("\n")
+    return [part.strip() for part in parts if part.strip()]
+
+
+def measure_coverage(text: str) -> float:
+    """Which share of the sentences cites a source? ``text`` must be a checked answer."""
+    sentences = split_sentences(text)
+    if not sentences:
+        return 0.0
+    return sum(bool(CITATION.search(sentence)) for sentence in sentences) / len(sentences)
 
 
 def resolve_citations(answer: str, chunks: list[RetrievedChunk]) -> CitedAnswer:

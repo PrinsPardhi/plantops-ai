@@ -78,6 +78,7 @@ async def _choose_arguments(
     tool: ToolDescription, instruction: str, context: AgentContext
 ) -> dict[str, Any]:
     prompt = Prompt(
+        name="tool_arguments",
         system=SYSTEM_PROMPT,
         user=f"<tool>\n{tool.name}: {tool.description}\n{json.dumps(tool.input_schema)}\n</tool>\n"
         f"<task>\n{escape(instruction, quote=False)}\n</task>",

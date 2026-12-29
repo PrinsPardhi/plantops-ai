@@ -51,6 +51,8 @@ class BenchmarkQuestion(BaseModel):
     # multiple: needs more than one document.
     type: Literal["code", "wording", "multiple"]
     relevant: list[str]
+    # Written by hand from the documents. Used to judge answers in evaluate.py.
+    expected_answer: str
 
 
 class Dataset(BaseModel):

@@ -6,7 +6,8 @@ from collections.abc import AsyncIterator
 from app.ai.interfaces import ChatProvider
 from app.core.exceptions import AppError
 from app.core.request_context import request_id_var
-from app.rag.citations import Citation, resolve_citations
+from app.observability.metrics import ANSWERS, CITATION_COVERAGE
+from app.rag.citations import Citation, measure_coverage, resolve_citations
 from app.rag.prompt import INSUFFICIENT_EVIDENCE, build_prompt
 from app.retrieval.pipeline import RetrievalPipeline, RetrievalResult
 from app.retrieval.types import RetrievedChunk, SearchFilter
@@ -93,15 +94,20 @@ class RagService:
 
 
 def _no_evidence() -> ChatResponse:
-    """Used without calling the model: with no sources there is nothing to answer from."""
+    """Also used without calling the model: with no sources there is nothing to answer from."""
+    ANSWERS.labels("no").inc()
     return ChatResponse(answer=INSUFFICIENT_EVIDENCE, grounded=False, citations=[])
 
 
 def _to_response(answer: str, chunks: list[RetrievedChunk]) -> ChatResponse:
     cited = resolve_citations(answer, chunks)
+    if not cited.citations:
+        return _no_evidence()
+    ANSWERS.labels("yes").inc()
+    CITATION_COVERAGE.observe(measure_coverage(cited.text))
     return ChatResponse(
         answer=cited.text,
-        grounded=bool(cited.citations),
+        grounded=True,
         citations=[_to_citation_response(citation) for citation in cited.citations],
     )
 

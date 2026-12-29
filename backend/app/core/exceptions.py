@@ -14,6 +14,7 @@ from sqlalchemy.exc import InterfaceError, OperationalError
 from starlette.exceptions import HTTPException
 
 from app.core.request_context import request_id_var
+from app.observability.metrics import DATABASE_ERRORS
 from app.schemas.error import ErrorDetail, ErrorResponse, FieldError
 
 logger = logging.getLogger(__name__)
@@ -75,6 +76,9 @@ def register_exception_handlers(app: FastAPI) -> None:
     @app.exception_handler(OperationalError)
     async def handle_database_unavailable(_: Request, exc: Exception) -> JSONResponse:
         logger.error("Database unavailable", exc_info=exc)
+        if isinstance(exc, ConnectionError):
+            # SQLAlchemy does not see these, so app/observability/database.py cannot count them.
+            DATABASE_ERRORS.labels(type(exc).__name__).inc()
         return build_error_response(
             503, "database_unavailable", "The database is not available right now."
         )

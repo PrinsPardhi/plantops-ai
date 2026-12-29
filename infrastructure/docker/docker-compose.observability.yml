@@ -1,0 +1,65 @@
+# Monitoring for local development. Optional: the application also works without it.
+#   docker compose --env-file .env -f infrastructure/docker/docker-compose.observability.yml up -d
+name: plantops-observability
+
+services:
+  prometheus: # Collects the metrics of the API and the worker
+    image: prom/prometheus:v3.17.0
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=15d
+      # Counts the very first event of a counter as well.
+      - --enable-feature=created-timestamp-zero-ingestion
+    ports:
+      - "127.0.0.1:${PROMETHEUS_PORT:-9090}:9090"
+    volumes:
+      - ../observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    extra_hosts:
+      # The API and the worker run directly on this machine.
+      - host.docker.internal:host-gateway
+    mem_limit: 256m
+
+  loki: # Stores log lines
+    image: grafana/loki:3.7.11
+    restart: unless-stopped
+    command: ["-config.file=/etc/loki/loki.yml"]
+    ports:
+      - "127.0.0.1:${LOKI_PORT:-3100}:3100"
+    volumes:
+      - ../observability/loki.yml:/etc/loki/loki.yml:ro
+      - loki_data:/loki
+    mem_limit: 256m
+
+  tempo: # Stores traces
+    image: grafana/tempo:3.1.2
+    restart: unless-stopped
+    command: ["-config.file=/etc/tempo/tempo.yml"]
+    ports:
+      - "127.0.0.1:${TEMPO_OTLP_PORT:-4318}:4318"
+    volumes:
+      - ../observability/tempo.yml:/etc/tempo/tempo.yml:ro
+      - tempo_data:/var/tempo
+    mem_limit: 384m
+
+  grafana: # Shows all of it: http://localhost:3000
+    image: grafana/grafana:13.4.1
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:?Set GRAFANA_PASSWORD in .env}
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+    ports:
+      - "127.0.0.1:${GRAFANA_PORT:-3000}:3000"
+    volumes:
+      - ../observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ../observability/grafana/dashboards:/etc/grafana/dashboards:ro
+      - grafana_data:/var/lib/grafana
+    mem_limit: 384m
+
+volumes:
+  prometheus_data:
+  loki_data:
+  tempo_data:
+  grafana_data:

@@ -26,6 +26,7 @@ export class AgentRunService {
       draft: null,
       answer: null,
       error: null,
+      trace: null,
     });
     this.listen(PATH, { question });
   }
@@ -71,6 +72,9 @@ export class AgentRunService {
 
   private apply(event: AgentEvent): void {
     switch (event.type) {
+      case 'trace':
+        this.change({ trace: event });
+        break;
       case 'started':
         this.change({ id: event.run_id });
         break;

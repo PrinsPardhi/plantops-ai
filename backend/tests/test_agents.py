@@ -117,7 +117,9 @@ def run(client: TestClient, question: str = "Why?", path: str = "", **body: Any)
     payload = body if path else {"question": question, **body}
     response = client.post(f"{RUNS}{path}", json=payload)
     assert response.status_code == 200, response.text
-    return [json.loads(line[6:]) for line in response.text.splitlines() if line]
+    trace, *events = [json.loads(line[6:]) for line in response.text.splitlines() if line]
+    assert trace["type"] == "trace"
+    return events
 
 
 def steps(events: list[Any], status: str = "done") -> list[str]:

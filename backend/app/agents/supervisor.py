@@ -107,6 +107,7 @@ async def _plan(question: str, tools: list[ToolDescription], context: AgentConte
         f"- {tool.name} (agent {AGENT_TOOLS[tool.name][0]}): {tool.description}" for tool in tools
     ]
     prompt = Prompt(
+        name="supervisor",
         system=SYSTEM_PROMPT + (TOOLS_PROMPT + "\n".join(lines) if tools else ""),
         user=f"Today is {today}.\n<question>\n{escape(question, quote=False)}\n</question>",
     )

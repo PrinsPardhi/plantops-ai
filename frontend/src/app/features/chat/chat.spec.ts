@@ -103,6 +103,34 @@ describe('Chat', () => {
     http.expectOne(`${environment.apiBaseUrl}/chat/stream`);
   });
 
+  it('leads to the trace and saves a rating', () => {
+    const trace = { type: 'trace', trace_id: 'abc', url: 'http://grafana/abc' } as const;
+    const response = { answer: 'Clogged [1].', grounded: true, citations: [CITATION] };
+    ask('Why?').flush(toText(trace, { type: 'done', response }));
+    fixture.detectChanges();
+    const rating = element.querySelector('app-answer-rating')!;
+    expect(rating.querySelector('a')?.getAttribute('href')).toBe('http://grafana/abc');
+
+    rating.querySelectorAll('button')[1].click();
+    const request = http.expectOne(`${environment.apiBaseUrl}/feedback`);
+    expect(request.request.body).toEqual({ trace_id: 'abc', is_helpful: false });
+    request.flush(null, { status: 204, statusText: 'No Content' });
+    fixture.detectChanges();
+
+    expect(rating.querySelector('[role=status]')?.textContent).toContain('Thank you.');
+  });
+
+  it('shows the trace of a failed answer, but no rating', () => {
+    const trace = { type: 'trace', trace_id: 'abc', url: 'http://grafana/abc' } as const;
+    const error = { code: 'x', message: 'Too slow.', request_id: null };
+    ask('Why?').flush(toText(trace, { type: 'error', error }));
+    fixture.detectChanges();
+
+    const rating = element.querySelector('app-answer-rating')!;
+    expect(rating.querySelector('a')).not.toBeNull();
+    expect(rating.querySelector('button')).toBeNull();
+  });
+
   it('shows the backend message when the request itself is refused', () => {
     const body = JSON.stringify({ error: { code: 'x', message: 'Not today.', request_id: null } });
     ask('Why?').flush(body, { status: 503, statusText: 'Service Unavailable' });

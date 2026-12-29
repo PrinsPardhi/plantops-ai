@@ -17,6 +17,7 @@ from app.agents.events import StepEvent, StepStatus
 from app.agents.state import AgentContext, AgentError, AgentName, Evidence, WorkerInput
 from app.agents.tools import gather_with_tool
 from app.core.exceptions import AppError
+from app.observability.metrics import AGENT_RETRIES
 
 logger = logging.getLogger(__name__)
 
@@ -81,6 +82,7 @@ def create_worker(agent: AgentName, gather: Gather) -> WorkerNode:
                         "errors": [AgentError(agent=agent, message=message)],
                         "outputs": [f"{agent}: failed"],
                     }
+                AGENT_RETRIES.labels(agent).inc()
                 report(StepStatus.RETRYING, message)
                 await asyncio.sleep(settings.retry_delay_seconds * attempt)
                 attempt += 1

@@ -31,6 +31,7 @@ from app.ingestion.pipeline import IngestionPipeline
 from app.jobs.queue import create_celery
 from app.jobs.runner import JobRunner
 from app.mcp.client import McpToolClient
+from app.observability.database import observe_engine
 from app.retrieval.dense import DenseRetriever
 from app.retrieval.parent_context import ParentContextLoader
 from app.retrieval.pipeline import RetrievalPipeline
@@ -86,6 +87,7 @@ def create_resources(
     options = settings.retrieval
 
     engine = create_async_engine(settings.sqlalchemy_url, pool_pre_ping=True)
+    observe_engine(engine)
     # Keeps loaded values readable after a commit, without a hidden extra query.
     session_factory = async_sessionmaker(engine, expire_on_commit=False)
     qdrant = AsyncQdrantClient(settings.qdrant_url, timeout=10, check_compatibility=False)

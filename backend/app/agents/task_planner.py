@@ -33,6 +33,7 @@ async def draft_task(state: AgentState, runtime: Runtime[AgentContext]) -> dict[
         return _finish("Your role does not allow you to create maintenance tasks.")
     _report(runtime, StepStatus.RUNNING, "Drafting a maintenance task")
     prompt = Prompt(
+        name="task_planner",
         system=SYSTEM_PROMPT,
         user=f"<request>\n{escape(state['question'], quote=False)}\n</request>",
     )

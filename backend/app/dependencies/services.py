@@ -19,6 +19,7 @@ from app.services.agent_service import AgentService
 from app.services.document_service import DocumentService
 from app.services.graph_service import GraphService
 from app.services.manufacturing_service import ManufacturingService
+from app.services.quality_service import QualityService
 from app.services.rag_service import RagService
 from app.services.user_service import UserService
 
@@ -70,6 +71,10 @@ def get_user_service(session: SessionDep, tenant_id: TenantIdDep) -> UserService
     return UserService(session, tenant_id=tenant_id)
 
 
+def get_quality_service(session: SessionDep, user: CurrentUserDep) -> QualityService:
+    return QualityService(session, tenant_id=user.tenant_id, user_id=user.id)
+
+
 type AgentServiceFactory = Callable[[UUID], AgentService]
 
 
@@ -105,4 +110,5 @@ UserServiceDep = Annotated[UserService, Depends(get_user_service)]
 GraphServiceDep = Annotated[GraphService, Depends(get_graph_service)]
 DocumentServiceDep = Annotated[DocumentService, Depends(get_document_service)]
 JobQueueDep = Annotated[JobQueue, Depends(get_job_queue)]
+QualityServiceDep = Annotated[QualityService, Depends(get_quality_service)]
 RagServiceDep = Annotated[RagService, Depends(get_rag_service)]

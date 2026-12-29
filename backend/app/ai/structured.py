@@ -36,7 +36,7 @@ async def generate_structured[Model: BaseModel](
     )
     user = prompt.user
     for _ in range(MAX_ATTEMPTS):
-        reply = await chat.generate(Prompt(system=system, user=user))
+        reply = await chat.generate(Prompt(name=prompt.name, system=system, user=user))
         try:
             return model.model_validate_json(_find_json(reply))
         except ValidationError as error:

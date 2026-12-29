@@ -14,11 +14,14 @@ import httpx2
 from mcp import Client, MCPError
 from mcp.client.streamable_http import streamable_http_client
 from mcp.types import CallToolResult, TextContent
+from opentelemetry.propagate import inject
 
 from app.config.mcp import McpSettings
 from app.core.exceptions import AppError
 from app.core.middleware import REQUEST_ID_HEADER
 from app.core.request_context import request_id_var
+from app.observability.metrics import TOOL_CALLS
+from app.observability.tracing import mark_failed, tracer
 
 logger = logging.getLogger(__name__)
 
@@ -77,6 +80,22 @@ class UserTools:
 
     async def call(self, tool: ToolDescription, arguments: dict[str, Any]) -> dict[str, Any]:
         """Return the structured result. The SDK checks it against the schema of the tool."""
+        with tracer.start_as_current_span(
+            f"tool.{tool.name}",
+            attributes={"langfuse.observation.type": "tool"},
+            record_exception=False,
+            set_status_on_exception=False,
+        ):
+            try:
+                content = await self._call(tool, arguments)
+            except AppError as error:
+                mark_failed(error)
+                TOOL_CALLS.labels(tool.name, error.code).inc()
+                raise
+            TOOL_CALLS.labels(tool.name, "ok").inc()
+            return content
+
+    async def _call(self, tool: ToolDescription, arguments: dict[str, Any]) -> dict[str, Any]:
         try:
             async with self._connect(
                 tool.server, self._client.settings.call_timeout_seconds
@@ -119,6 +138,8 @@ class UserTools:
         # The same ID in the logs of both sides makes a call traceable.
         if request_id := request_id_var.get():
             headers[REQUEST_ID_HEADER] = request_id
+        # Adds "traceparent", so the work of the server belongs to the same trace.
+        inject(headers)
         url = f"{self._client.settings.url.rstrip('/')}/{server}/"
         async with (
             asyncio.timeout(timeout_seconds),

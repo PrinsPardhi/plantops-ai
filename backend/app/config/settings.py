@@ -12,6 +12,7 @@ from app.config.agents import AgentSettings
 from app.config.auth import AuthSettings
 from app.config.graph import GraphSettings
 from app.config.mcp import McpSettings
+from app.config.observability import ObservabilitySettings
 from app.config.queue import QueueSettings
 from app.config.retrieval import RetrievalSettings
 
@@ -41,7 +42,7 @@ class Settings(BaseSettings):
 
     # Application
     app_name: str = "PlantOps AI"
-    app_version: str = "0.7.0"
+    app_version: str = "0.8.0"
     environment: Literal["development", "test", "production"] = "development"
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
     api_v1_prefix: str = "/api/v1"
@@ -104,6 +105,7 @@ class Settings(BaseSettings):
     agents: AgentSettings = AgentSettings()
     mcp: McpSettings = McpSettings()
     queue: QueueSettings = QueueSettings()
+    observability: ObservabilitySettings = ObservabilitySettings()
 
     @property
     def embedding_model(self) -> str:

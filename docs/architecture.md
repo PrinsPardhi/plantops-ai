@@ -108,7 +108,8 @@ replaces the streamed text. Errors need their own event because status 200 has a
 | `ingestion/` | Turns a file into indexed chunks | `api/`, `services/` |
 | `retrieval/` | Finds chunks. Only `chunk_collection.py` knows Qdrant | `services/`, `ingestion/` |
 | `graph/` | Extracts facts, checks them and follows their relations. Only `repository.py` contains Cypher | `ingestion/`, `retrieval/`, `services/` |
-| `evaluation/` | Measures retrieval quality with a fixed set of questions | Run by hand |
+| `evaluation/` | Measures search and answers with a fixed set of questions. See [Evaluation](evaluation.md) | Run by hand |
+| `observability/` | Metrics, traces and model costs. See [Observability](observability.md) | All modules |
 | `rag/` | Prompt and citation rules | `services/` |
 | `ai/` | AI providers. The only module that knows DeepInfra | `ingestion/`, `retrieval/`, `services/` |
 | `repositories/` | Database queries | `services/` |
@@ -218,7 +219,9 @@ request with token -> signature and expiry -> load user -> permission of the rou
 | Celery with Redis processes documents, and an `inline` mode works without a worker | Jobs survive a restart of the API. Tests and small setups need no extra process |
 | Original files are stored in PostgreSQL | The worker needs no shared folder, and one backup contains everything |
 | The document status is the result of a job, not a Celery result | One place to look, and nothing extra in Redis |
-| Uploaded files are not kept, only their text chunks | Less sensitive data to protect. Changing the chunk size means uploading again |
+| OpenTelemetry creates the traces, and Tempo and Langfuse both read them | Measured once, the same IDs everywhere, and each tool can be replaced |
+| Traces and logs go directly to Tempo and Loki, without a collector | One service less. The addresses are settings, so a collector can be added |
+| The latest evaluation is stored in PostgreSQL | The page and Prometheus read the same numbers |
 | The file name is embedded together with each chunk | A chunk like "the flow was too low" does not say which machine it is about |
 | Application code runs outside Docker during development | Faster reloads, easier debugging, less memory |
 | The health check does not query the databases | It answers "is the process running?", even when a database is down |

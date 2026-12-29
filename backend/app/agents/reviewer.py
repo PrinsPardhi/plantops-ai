@@ -101,6 +101,7 @@ def _has_valid_sources(finding: Finding, state: AgentState) -> bool:
 async def _review(state: AgentState, findings: list[Finding], context: AgentContext) -> Review:
     numbered = [{"finding": number, **item} for number, item in enumerate(findings, start=1)]
     prompt = Prompt(
+        name="reviewer",
         system=SYSTEM_PROMPT,
         user=f"{format_evidence(state['evidence'])}\n\n"
         f"<question>\n{escape(state['question'], quote=False)}\n</question>\n\n"

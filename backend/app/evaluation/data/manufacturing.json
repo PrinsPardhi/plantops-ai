@@ -132,35 +132,256 @@
     }
   ],
   "questions": [
-    {"type": "code", "question": "What does alarm E-311 mean?", "relevant": ["alarm-codes"]},
-    {"type": "code", "question": "What work was done on pump P-302?", "relevant": ["el3-maintenance"]},
-    {"type": "code", "question": "What happened in incident INC-2026-0071?", "relevant": ["forklift-incident"]},
-    {"type": "code", "question": "What was the result of report MR-2026-0518?", "relevant": ["el4-maintenance"]},
-    {"type": "code", "question": "How long does ABS-210 have to be dried?", "relevant": ["material-abs"]},
-    {"type": "code", "question": "Which steps does SOP-LOTO-001 require?", "relevant": ["sop-lockout"]},
-    {"type": "code", "question": "How do I set the belt tension of CB-2?", "relevant": ["conveyor-manual"]},
-    {"type": "code", "question": "Which customer complaints were there about article 77-120?", "relevant": ["quality-report"]},
-    {"type": "code", "question": "What was wrong with EL-11?", "relevant": ["el11-maintenance"]},
-    {"type": "code", "question": "What is the tolerance in SOP-QC-012?", "relevant": ["sop-inspection"]},
-    {"type": "wording", "question": "Who is allowed to take off a lock that a colleague put on the machine?", "relevant": ["sop-lockout"]},
-    {"type": "wording", "question": "Why was a hydraulic unit making a strange noise?", "relevant": ["el4-maintenance"]},
-    {"type": "wording", "question": "How many workers are needed to swap the tool of a press?", "relevant": ["sop-mould-change"]},
-    {"type": "wording", "question": "How much power did the factory use compared with the year before?", "relevant": ["energy-report"]},
-    {"type": "wording", "question": "What do I do when the measured size of a sample is wrong?", "relevant": ["sop-inspection"]},
-    {"type": "wording", "question": "Why do plastic components have shiny lines and break easily?", "relevant": ["material-pa66"]},
-    {"type": "wording", "question": "Who has to refresh their driving permit this year?", "relevant": ["training-plan"]},
-    {"type": "wording", "question": "Which accident happened because of poor visibility?", "relevant": ["forklift-incident"]},
-    {"type": "wording", "question": "Did somebody hurt their hand?", "relevant": ["conveyor-incident"]},
-    {"type": "wording", "question": "Why were products not completely filled with material?", "relevant": ["el5-maintenance"]},
-    {"type": "multiple", "question": "Compare the overheating incidents of EL-8 and EL-9 and identify the common cause.", "relevant": ["el8-incident", "el9-incident", "el8-maintenance"]},
-    {"type": "multiple", "question": "What damage did EL-8 have and are the spare parts in stock?", "relevant": ["el8-maintenance", "spare-parts"]},
-    {"type": "multiple", "question": "How old may hydraulic hoses become, and was this rule ever broken?", "relevant": ["sop-hydraulic-oil", "oil-spill-incident"]},
-    {"type": "multiple", "question": "Where does compressed air get lost and how much energy does it use?", "relevant": ["compressor-maintenance", "energy-report"]},
-    {"type": "multiple", "question": "What causes flash on parts and how common is this defect?", "relevant": ["el11-maintenance", "quality-report"]},
-    {"type": "multiple", "question": "What are the rules for jammed parts on the conveyor, and what happened when they were ignored?", "relevant": ["conveyor-manual", "conveyor-incident"]},
-    {"type": "multiple", "question": "Compare the drying conditions of PA66-GF30 and ABS-210.", "relevant": ["material-pa66", "material-abs"]},
-    {"type": "multiple", "question": "What must be done when the oil temperature is too high, and which alarm code is shown?", "relevant": ["sop-cooling", "alarm-codes"]},
-    {"type": "multiple", "question": "Which equipment had problems with its coolant pump?", "relevant": ["el3-maintenance", "el8-maintenance"]},
-    {"type": "multiple", "question": "Are toggle lever bushings available, and which machine needed them?", "relevant": ["spare-parts", "el11-maintenance"]}
+    {
+      "type": "code",
+      "question": "What does alarm E-311 mean?",
+      "relevant": [
+        "alarm-codes"
+      ],
+      "expected_answer": "Hydraulic pressure is below 130 bar. Check the oil level and the suction strainer."
+    },
+    {
+      "type": "code",
+      "question": "What work was done on pump P-302?",
+      "relevant": [
+        "el3-maintenance"
+      ],
+      "expected_answer": "The worn shaft seal of P-302 was replaced, and the coolant was topped up."
+    },
+    {
+      "type": "code",
+      "question": "What happened in incident INC-2026-0071?",
+      "relevant": [
+        "forklift-incident"
+      ],
+      "expected_answer": "A forklift hit a storage rack at gate 3 in Hall 1 while reversing. The rack was bent and nobody was injured."
+    },
+    {
+      "type": "code",
+      "question": "What was the result of report MR-2026-0518?",
+      "relevant": [
+        "el4-maintenance"
+      ],
+      "expected_answer": "The blocked suction strainer of HP-41 on EL-4 was cleaned. Pressure is stable at 150 bar and the sound is gone."
+    },
+    {
+      "type": "code",
+      "question": "How long does ABS-210 have to be dried?",
+      "relevant": [
+        "material-abs"
+      ],
+      "expected_answer": "3 hours at 85 degrees Celsius, until the residual moisture is below 0.1 percent."
+    },
+    {
+      "type": "code",
+      "question": "Which steps does SOP-LOTO-001 require?",
+      "relevant": [
+        "sop-lockout"
+      ],
+      "expected_answer": "Inform the shift supervisor, switch off at the main switch, attach a personal padlock and tag, release stored energy, and try to start the machine to prove that it is safe."
+    },
+    {
+      "type": "code",
+      "question": "How do I set the belt tension of CB-2?",
+      "relevant": [
+        "conveyor-manual"
+      ],
+      "expected_answer": "The documents say how to check the tension, not how to set it: every month, the belt should give way by 10 to 15 millimetres when pressed in the middle."
+    },
+    {
+      "type": "code",
+      "question": "Which customer complaints were there about article 77-120?",
+      "relevant": [
+        "quality-report"
+      ],
+      "expected_answer": "Three complaints about the wrong shade of grey, because two colour batches had been mixed."
+    },
+    {
+      "type": "code",
+      "question": "What was wrong with EL-11?",
+      "relevant": [
+        "el11-maintenance"
+      ],
+      "expected_answer": "The bushings TB-110 of the toggle lever were worn, so the clamping force differed by 14 percent between the sides and parts showed flash."
+    },
+    {
+      "type": "code",
+      "question": "What is the tolerance in SOP-QC-012?",
+      "relevant": [
+        "sop-inspection"
+      ],
+      "expected_answer": "Plus or minus 0.15 millimetres unless the drawing says otherwise."
+    },
+    {
+      "type": "wording",
+      "question": "Who is allowed to take off a lock that a colleague put on the machine?",
+      "relevant": [
+        "sop-lockout"
+      ],
+      "expected_answer": "Only the person who attached the padlock."
+    },
+    {
+      "type": "wording",
+      "question": "Why was a hydraulic unit making a strange noise?",
+      "relevant": [
+        "el4-maintenance"
+      ],
+      "expected_answer": "The suction strainer of hydraulic pump HP-41 on EL-4 was blocked, which caused cavitation in the pump."
+    },
+    {
+      "type": "wording",
+      "question": "How many workers are needed to swap the tool of a press?",
+      "relevant": [
+        "sop-mould-change"
+      ],
+      "expected_answer": "Two people."
+    },
+    {
+      "type": "wording",
+      "question": "How much power did the factory use compared with the year before?",
+      "relevant": [
+        "energy-report"
+      ],
+      "expected_answer": "1.92 gigawatt hours in the first half of 2026, 6 percent more than last year."
+    },
+    {
+      "type": "wording",
+      "question": "What do I do when the measured size of a sample is wrong?",
+      "relevant": [
+        "sop-inspection"
+      ],
+      "expected_answer": "Block the whole batch since the last good sample and inform the quality manager."
+    },
+    {
+      "type": "wording",
+      "question": "Why do plastic components have shiny lines and break easily?",
+      "relevant": [
+        "material-pa66"
+      ],
+      "expected_answer": "The granulate was moist. Moist PA66-GF30 causes silver streaks on the surface and brittle parts."
+    },
+    {
+      "type": "wording",
+      "question": "Who has to refresh their driving permit this year?",
+      "relevant": [
+        "training-plan"
+      ],
+      "expected_answer": "Six forklift drivers whose licences expire in November."
+    },
+    {
+      "type": "wording",
+      "question": "Which accident happened because of poor visibility?",
+      "relevant": [
+        "forklift-incident"
+      ],
+      "expected_answer": "Forklift accident INC-2026-0071: the load blocked the view and a ceiling lamp was broken."
+    },
+    {
+      "type": "wording",
+      "question": "Did somebody hurt their hand?",
+      "relevant": [
+        "conveyor-incident"
+      ],
+      "expected_answer": "Yes. An employee bruised two fingers while removing a jammed part from the running conveyor belt CB-2."
+    },
+    {
+      "type": "wording",
+      "question": "Why were products not completely filled with material?",
+      "relevant": [
+        "el5-maintenance"
+      ],
+      "expected_answer": "Heater band H-53 of EL-5 had failed, so barrel zone 3 was too cold and the melt was too thick."
+    },
+    {
+      "type": "multiple",
+      "question": "Compare the overheating incidents of EL-8 and EL-9 and identify the common cause.",
+      "relevant": [
+        "el8-incident",
+        "el9-incident",
+        "el8-maintenance"
+      ],
+      "expected_answer": "Both had too little coolant flow. On EL-8 the coolant filter was clogged and a pump impeller was worn, on EL-9 the heat exchanger was dusty and its supply valve was only half open."
+    },
+    {
+      "type": "multiple",
+      "question": "What damage did EL-8 have and are the spare parts in stock?",
+      "relevant": [
+        "el8-maintenance",
+        "spare-parts"
+      ],
+      "expected_answer": "The coolant filter F-80 was clogged and the impeller of P-802 was worn. There are 2 filters in stock, which is below the minimum of 4, and 1 impeller."
+    },
+    {
+      "type": "multiple",
+      "question": "How old may hydraulic hoses become, and was this rule ever broken?",
+      "relevant": [
+        "sop-hydraulic-oil",
+        "oil-spill-incident"
+      ],
+      "expected_answer": "Six years after their production date. Yes: the hose that burst on EL-4 was nine years old."
+    },
+    {
+      "type": "multiple",
+      "question": "Where does compressed air get lost and how much energy does it use?",
+      "relevant": [
+        "compressor-maintenance",
+        "energy-report"
+      ],
+      "expected_answer": "There were nine leaks in the compressed air network of Hall 2, seven are sealed. Compressed air used 17 percent of the electricity."
+    },
+    {
+      "type": "multiple",
+      "question": "What causes flash on parts and how common is this defect?",
+      "relevant": [
+        "el11-maintenance",
+        "quality-report"
+      ],
+      "expected_answer": "Worn bushings TB-110 of the toggle lever caused uneven clamping force and flash on EL-11. Flash was the most common defect with 41 percent."
+    },
+    {
+      "type": "multiple",
+      "question": "What are the rules for jammed parts on the conveyor, and what happened when they were ignored?",
+      "relevant": [
+        "conveyor-manual",
+        "conveyor-incident"
+      ],
+      "expected_answer": "Stop the belt before removing jammed parts and never reach into the running belt. An employee did so and bruised two fingers."
+    },
+    {
+      "type": "multiple",
+      "question": "Compare the drying conditions of PA66-GF30 and ABS-210.",
+      "relevant": [
+        "material-pa66",
+        "material-abs"
+      ],
+      "expected_answer": "PA66-GF30: 4 hours at 80 degrees Celsius, moisture below 0.2 percent. ABS-210: 3 hours at 85 degrees Celsius, moisture below 0.1 percent."
+    },
+    {
+      "type": "multiple",
+      "question": "What must be done when the oil temperature is too high, and which alarm code is shown?",
+      "relevant": [
+        "sop-cooling",
+        "alarm-codes"
+      ],
+      "expected_answer": "Do not reset the alarm. Check the coolant level, the filter and then the pump. The code is E-204."
+    },
+    {
+      "type": "multiple",
+      "question": "Which equipment had problems with its coolant pump?",
+      "relevant": [
+        "el3-maintenance",
+        "el8-maintenance"
+      ],
+      "expected_answer": "EL-3 with a worn shaft seal of pump P-302, and EL-8 with a worn impeller of pump P-802."
+    },
+    {
+      "type": "multiple",
+      "question": "Are toggle lever bushings available, and which machine needed them?",
+      "relevant": [
+        "spare-parts",
+        "el11-maintenance"
+      ],
+      "expected_answer": "No, there are 0 in stock and delivery takes 21 days. EL-11 needed them."
+    }
   ]
 }

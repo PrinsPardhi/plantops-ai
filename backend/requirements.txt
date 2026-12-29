@@ -22,6 +22,16 @@ psycopg[binary]==3.3.11           # PostgreSQL driver that the line above needs
 # Background jobs
 celery[redis]==5.7.0              # Job queue in Redis, and the worker process
 
+# Observability
+prometheus-client==0.27.0         # Counts and measures, read by Prometheus
+opentelemetry-sdk==1.46.2         # Traces and log export
+opentelemetry-exporter-otlp-proto-http==1.46.2  # Sends them to Tempo and Loki
+opentelemetry-instrumentation-fastapi==0.67b2   # One span per request
+opentelemetry-instrumentation-sqlalchemy==0.67b2  # One span per database query
+opentelemetry-instrumentation-redis==0.67b2     # One span per Redis call
+opentelemetry-instrumentation-celery==0.67b2    # Continues a trace in the worker
+langfuse==5.3.0                   # Shows model calls, tokens, costs and ratings
+
 # Tools
 mcp==2.4.1                        # Official MCP SDK: offers and calls tools
 

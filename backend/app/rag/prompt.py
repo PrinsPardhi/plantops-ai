@@ -30,6 +30,7 @@ def build_prompt(question: str, chunks: list[RetrievedChunk]) -> Prompt:
         _format_source(number, chunk) for number, chunk in enumerate(chunks, start=1)
     )
     return Prompt(
+        name="answer",
         system=SYSTEM_PROMPT,
         user=f"<sources>\n{sources}\n</sources>\n\n<question>\n{escape(question)}\n</question>",
     )

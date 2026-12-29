@@ -7,6 +7,7 @@ from app.ai.interfaces import ChatProvider, EmbeddingProvider, Prompt
 from app.ai.local import LocalEmbeddings
 from app.config.settings import Settings
 from app.core.exceptions import AppError
+from app.observability.generations import GenerationRecorder
 
 
 def create_chat_provider(settings: Settings) -> ChatProvider:
@@ -20,6 +21,7 @@ def create_chat_provider(settings: Settings) -> ChatProvider:
                 model=settings.deepinfra_model,
                 timeout_seconds=settings.ai_timeout_seconds,
                 max_tokens=settings.llm_max_tokens,
+                recorder=GenerationRecorder(settings.observability),
             )
 
 

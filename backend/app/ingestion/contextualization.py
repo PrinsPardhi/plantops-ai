@@ -70,6 +70,7 @@ class ModelContextualizer:
 
     async def _describe_one(self, section: ParentSection, basic: str, document_start: str) -> str:
         prompt = Prompt(
+            name="chunk_context",
             system=SYSTEM_PROMPT,
             user=(
                 f"<document_start>\n{basic}\n{document_start}\n</document_start>\n\n"

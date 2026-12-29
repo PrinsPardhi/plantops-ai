@@ -2,7 +2,7 @@
 
 An agentic RAG and knowledge intelligence platform for manufacturing operations.
 
-**Status: Phase 5, tools with MCP.** Upload manufacturing documents, ask questions and get
+**Status: Phase 6, observability and evaluation.** Upload manufacturing documents, ask questions and get
 answers that are based only on those documents, with citations. If the documents do not contain the
 answer, the assistant says so. The search combines meaning and exact words, reranks the results and
 can split complex questions. A knowledge graph connects machines, components and incidents across
@@ -13,6 +13,9 @@ reviews the answer. Agents can propose maintenance tasks, which are only saved a
 
 The same services are also available as tools through the Model Context Protocol (MCP), for the agents
 and for other MCP clients.
+
+Every answer can be traced from the page through search, model calls and agent tools. Grafana shows
+metrics, traces and logs, and a golden dataset measures the quality.
 
 Users sign in and have a role. Each plant (tenant) only sees its own documents.
 
@@ -95,6 +98,7 @@ npm.cmd start
 | Health check | http://localhost:8000/api/v1/health |
 | Qdrant dashboard | http://localhost:6333/dashboard |
 | Neo4j browser | http://localhost:7474 |
+| Grafana, if you started [the monitoring](docs/observability.md) | http://localhost:3000 |
 
 Stop the databases and keep their data:
 
@@ -165,7 +169,16 @@ Invoke-RestMethod -Method Post -Uri http://localhost:8000/api/v1/search -Content
   -Headers $headers -Body $body | ConvertTo-Json -Depth 5
 ```
 
-## Benchmark
+## Evaluation and benchmark
+
+Measure the current search, and the answers if a model is configured. [More](docs/evaluation.md)
+
+```powershell
+cd backend
+.venv\Scripts\python.exe -m app.evaluation.evaluate --provider local --check --save
+```
+
+Compare all search methods:
 
 ```powershell
 cd backend
@@ -203,7 +216,10 @@ All requests except the sign-in and the health check need a token.
 | `POST /api/v1/documents/{document_id}/graph` | Build the knowledge graph of a document again |
 | `GET /api/v1/graph/...` | [Explore the knowledge graph](docs/graph.md#api) |
 | `POST /api/v1/search` | Get the matching chunks with scores and diagnostics |
+| `POST /api/v1/feedback` | Say whether an answer helped |
+| `GET /api/v1/quality` | Ratings and the latest evaluation |
 | `GET /api/v1/health` | Check that the API is running |
+| `GET /metrics` | Metrics for Prometheus |
 
 ```powershell
 Invoke-RestMethod -Method Post -Uri http://localhost:8000/api/v1/chat -ContentType application/json `
@@ -226,9 +242,10 @@ running Neo4j or PostgreSQL and are skipped without them. They remove what they 
 | --- | --- |
 | `frontend/` | Angular application |
 | `backend/` | FastAPI application, database migrations and tests |
-| `infrastructure/docker/` | Docker Compose file for PostgreSQL, Redis, Qdrant and Neo4j |
+| `infrastructure/docker/` | Docker Compose files for the databases and for the monitoring |
+| `infrastructure/observability/` | Settings and dashboards of the monitoring |
 | `sample-data/` | Fictional documents to try the application |
-| `docs/` | [Architecture](docs/architecture.md), [retrieval](docs/retrieval.md), [knowledge graph](docs/graph.md), [agents](docs/agents.md), [MCP](docs/mcp.md) and [benchmark](docs/benchmark.md) |
+| `docs/` | [Architecture](docs/architecture.md), [retrieval](docs/retrieval.md), [knowledge graph](docs/graph.md), [agents](docs/agents.md), [MCP](docs/mcp.md), [observability](docs/observability.md), [evaluation](docs/evaluation.md) and [benchmark](docs/benchmark.md) |
 | `scripts/` | Developer scripts |
 
 ## Configuration
@@ -247,4 +264,4 @@ running Neo4j or PostgreSQL and are skipped without them. They remove what they 
 - The word search (BM25) treats word forms and very common words as English.
 - Scanned PDFs are rejected, because text recognition (OCR) is not included.
 - Each question is answered on its own. Earlier questions are not remembered.
-- Processing is lost when the backend restarts. Such documents are marked as failed; upload them again.
+- The quality of the answers has not been measured yet, only that of the search.

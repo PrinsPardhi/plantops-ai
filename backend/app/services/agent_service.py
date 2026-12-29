@@ -1,6 +1,7 @@
 """Starts, pauses and continues runs of the agent workflow."""
 
 import logging
+import time
 from collections.abc import AsyncIterator
 from typing import Any
 from uuid import UUID
@@ -21,6 +22,7 @@ from app.agents.state import AgentContext, AgentState, ReviewStatus
 from app.agents.workflow import AgentWorkflow
 from app.core.exceptions import AppError
 from app.core.request_context import request_id_var
+from app.observability.metrics import AGENT_RUN_DURATION, AGENT_RUNS, APPROVALS
 from app.schemas.error import ErrorDetail
 
 logger = logging.getLogger(__name__)
@@ -90,11 +92,16 @@ class AgentService:
         """Continue after a decision, or repeat the step that failed."""
         # None makes LangGraph continue from the last saved step.
         command = None if approved is None else Command[Any](resume=approved)
+        if approved is not None:
+            APPROVALS.labels("approved" if approved else "rejected").inc()
         async for event in self._run(command):
             yield event
 
     async def _run(self, run_input: AgentState | Command[Any] | None) -> AsyncIterator[AgentEvent]:
         """End with exactly one answer, one error, or a request for approval."""
+        started_at = time.perf_counter()
+        # Stays like this if the user closes the page.
+        outcome = "stopped"
         try:
             stream: AsyncIterator[Any] = self._workflow.astream(
                 run_input,
@@ -112,18 +119,26 @@ class AgentService:
                     yield ApprovalEvent.model_validate(chunk["__interrupt__"][0].value)
             snapshot = await self._workflow.aget_state(self._config)
             if snapshot.next:
+                outcome = "waiting_for_approval"
                 return
+            outcome = "completed"
             self._log_result(snapshot.values)
             yield AnswerEvent(response=_to_answer(snapshot.values))
             await self._forget()
         except AppError as error:
+            outcome = "failed"
             yield _to_failure(error.code, error.message)
         except TimeoutError:
+            outcome = "failed"
             yield _to_failure("agent_timeout", "The agents took too long.")
         except Exception:
+            outcome = "failed"
             # Status 200 is already sent, so the central exception handlers cannot help here.
             logger.exception("The agent workflow failed")
             yield _to_failure("internal_error", "An unexpected error occurred.")
+        finally:
+            AGENT_RUNS.labels(outcome).inc()
+            AGENT_RUN_DURATION.observe(time.perf_counter() - started_at)
 
     async def _forget(self) -> None:
         """A finished run is not needed any more, and it contains text from documents."""

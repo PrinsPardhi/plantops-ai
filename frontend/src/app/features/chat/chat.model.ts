@@ -1,4 +1,5 @@
 import { ErrorDetail } from '../../core/api/api-error';
+import { TraceEvent, TraceInfo } from '../../core/quality/quality.model';
 
 /** Mirrors RetrievalStrategy in backend/app/config/retrieval.py. */
 export type RetrievalStrategy =
@@ -31,6 +32,7 @@ export interface ChatResponse {
 }
 
 export type ChatEvent =
+  | TraceEvent
   | { readonly type: 'token'; readonly text: string }
   | { readonly type: 'done'; readonly response: ChatResponse }
   | { readonly type: 'error'; readonly error: ErrorDetail };
@@ -43,4 +45,6 @@ export interface Exchange {
   readonly answer: string;
   readonly citations: readonly Citation[];
   readonly error: string | null;
+  /** Null until the backend has accepted the question. */
+  readonly trace: TraceInfo | null;
 }

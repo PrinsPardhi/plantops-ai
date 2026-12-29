@@ -11,10 +11,12 @@ from contextlib import contextmanager
 from typing import Any
 from uuid import UUID
 
+from opentelemetry.trace import SpanKind
 from qdrant_client import AsyncQdrantClient, models
 from qdrant_client.http.exceptions import ApiException
 
 from app.core.exceptions import AppError
+from app.observability.tracing import mark_failed, tracer
 from app.retrieval.types import ChunkRecord, SearchFilter
 
 logger = logging.getLogger(__name__)
@@ -42,7 +44,7 @@ class ChunkCollection:
             models.PointStruct(id=str(record.id), vector=vector, payload=record.to_payload())
             for record, vector in zip(records, vectors, strict=True)
         ]
-        with _translate_errors():
+        with _qdrant_call("add"):
             await self._ensure_exists(create_options)
             for start in range(0, len(points), UPSERT_BATCH_SIZE):
                 await self._client.upsert(
@@ -59,7 +61,7 @@ class ChunkCollection:
         score_threshold: float | None = None,
     ) -> list[tuple[ChunkRecord, float]]:
         """Return chunks with their scores, best match first."""
-        with _translate_errors():
+        with _qdrant_call("search"):
             if not await self._client.collection_exists(self._name):
                 return []
             result = await self._client.query_points(
@@ -77,7 +79,7 @@ class ChunkCollection:
 
     async def delete_document(self, tenant_id: str, document_id: UUID) -> None:
         document = SearchFilter(tenant_id=tenant_id, document_ids=[document_id])
-        with _translate_errors():
+        with _qdrant_call("delete"):
             if await self._client.collection_exists(self._name):
                 await self._client.delete(
                     self._name,
@@ -113,13 +115,22 @@ def _to_qdrant_filter(filters: SearchFilter) -> models.Filter:
 
 
 @contextmanager
-def _translate_errors() -> Iterator[None]:
-    try:
-        yield
-    except ApiException as error:
-        logger.warning("Qdrant call failed", extra={"context": {"error": type(error).__name__}})
-        raise AppError(
-            "The document search is not available right now.",
-            code="vector_store_unavailable",
-            status_code=503,
-        ) from error
+def _qdrant_call(operation: str) -> Iterator[None]:
+    """Measure a call and turn Qdrant's errors into AppErrors."""
+    with tracer.start_as_current_span(
+        f"qdrant.{operation}",
+        kind=SpanKind.CLIENT,
+        attributes={"db.system.name": "qdrant", "langfuse.observation.type": "retriever"},
+        record_exception=False,
+        set_status_on_exception=False,
+    ):
+        try:
+            yield
+        except ApiException as error:
+            mark_failed(error)
+            logger.warning("Qdrant call failed", extra={"context": {"error": type(error).__name__}})
+            raise AppError(
+                "The document search is not available right now.",
+                code="vector_store_unavailable",
+                status_code=503,
+            ) from error

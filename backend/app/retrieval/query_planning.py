@@ -108,6 +108,7 @@ def _build_prompt(question: str, *, max_rewrites: int, max_questions: int) -> Pr
         else "leave the list of queries empty."
     )
     return Prompt(
+        name="query_planning",
         system=f"""You plan searches in the documents of a manufacturing plant.
 
 First classify the question:

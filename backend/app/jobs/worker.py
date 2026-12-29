@@ -7,7 +7,9 @@ the number of processes with --concurrency. Every process has its own event loop
 """
 
 import asyncio
+import contextvars
 import logging
+import time
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -15,6 +17,7 @@ from uuid import UUID
 
 from celery import Celery, Task
 from celery.signals import setup_logging, worker_process_shutdown, worker_ready, worker_shutdown
+from prometheus_client import start_http_server
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
@@ -24,6 +27,8 @@ from app.core.logging import configure_logging
 from app.core.request_context import request_id_var
 from app.core.resources import Resources, create_resources
 from app.jobs.queue import BUILD_GRAPH, PROCESS_DOCUMENT, create_celery
+from app.observability.metrics import JOB_DURATION, JOBS
+from app.observability.tracing import configure_tracing
 from app.repositories.document_repository import find_stuck_jobs
 
 logger = logging.getLogger(__name__)
@@ -46,7 +51,11 @@ class WorkerRuntime:
         # Created with the first job, which is after Celery has started its processes.
         self._runner = self._runner or asyncio.Runner()
         self._resources = self._resources or self._create()
-        return self._runner.run(_as_coroutine(job(self._resources, may_retry)))
+        return self._runner.run(
+            _as_coroutine(job(self._resources, may_retry)),
+            # Otherwise every job would see the request ID and the trace of the first one.
+            context=contextvars.copy_context(),
+        )
 
     def close(self) -> None:
         if self._runner and self._resources:
@@ -60,11 +69,19 @@ def register_jobs(celery: Celery, settings: Settings, runtime: WorkerRuntime) ->
         # The ID of the upload request, so its log lines and those of the worker belong together.
         token = request_id_var.set(request_id)
         attempt = task.request.retries + 1
+        name = str(task.name).removeprefix("plantops.")
+        started_at = time.perf_counter()
+        outcome = "failed"
         try:
-            return runtime.run(job, may_retry=attempt < settings.queue.max_attempts)
+            is_done = runtime.run(job, may_retry=attempt < settings.queue.max_attempts)
+            outcome = "done" if is_done else "failed"
+            return is_done
         except RetryLaterError as error:
+            outcome = "retry"
             raise task.retry(exc=error, countdown=settings.queue.get_delay(attempt)) from error
         finally:
+            JOBS.labels(name, outcome).inc()
+            JOB_DURATION.labels(name).observe(time.perf_counter() - started_at)
             request_id_var.reset(token)
 
     def process_document(task: Task, document_id: str, request_id: str | None = None) -> None:
@@ -126,9 +143,25 @@ register_jobs(celery_app, _settings, _runtime)
 
 def _configure_logging(**_: object) -> None:
     configure_logging(_settings.log_level)
+    configure_tracing(_settings, "worker")
+
+
+def _serve_metrics() -> None:
+    options = _settings.observability
+    if not options.metrics_enabled:
+        return
+    try:
+        start_http_server(options.worker_metrics_port, addr=options.worker_metrics_host)
+    except OSError as error:
+        # Jobs matter more than their measurements.
+        logger.warning(
+            "The metrics port is not available. Choose another one in .env.",
+            extra={"context": {"port": options.worker_metrics_port, "error": type(error).__name__}},
+        )
 
 
 def _on_ready(**_: object) -> None:
+    _serve_metrics()
     try:
         count = asyncio.run(requeue_stuck_jobs(celery_app, _settings))
     except (SQLAlchemyError, OSError) as error:

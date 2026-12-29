@@ -1,4 +1,5 @@
 import { Component, computed, input, output } from '@angular/core';
+import { AnswerRating } from '../../../shared/ui/answer-rating/answer-rating';
 import { CitedAnswer, CitedSource } from '../../../shared/ui/cited-answer/cited-answer';
 import { ErrorMessage } from '../../../shared/ui/error-message/error-message';
 import { Exchange } from '../chat.model';
@@ -6,7 +7,7 @@ import { Exchange } from '../chat.model';
 /** Shows one question, its answer and the sources behind it. */
 @Component({
   selector: 'app-chat-exchange',
-  imports: [CitedAnswer, ErrorMessage],
+  imports: [AnswerRating, CitedAnswer, ErrorMessage],
   templateUrl: './chat-exchange.html',
   styleUrl: './chat-exchange.scss',
 })

@@ -1,0 +1,15 @@
+@if (canRate()) {
+  <span>Was this helpful?</span>
+  <button type="button" [attr.aria-pressed]="rating() === true" (click)="rate(true)">Yes</button>
+  <button type="button" [attr.aria-pressed]="rating() === false" (click)="rate(false)">No</button>
+  <span role="status">
+    @if (hasFailed()) {
+      The rating was not saved.
+    } @else if (rating() !== null) {
+      Thank you.
+    }
+  </span>
+}
+@if (trace().url; as url) {
+  <a [href]="url" target="_blank" rel="noopener">Show how this was answered</a>
+}

@@ -79,6 +79,9 @@
     @if (run.error; as message) {
       <app-error-message [message]="message" (retry)="service.retry()" />
     }
+    @if (run.state !== 'running' && run.trace; as trace) {
+      <app-answer-rating [trace]="trace" [canRate]="run.state === 'done'" />
+    }
   </article>
 } @else {
   <app-empty-state

@@ -5,6 +5,7 @@ Chat and embeddings are separate because they are different kinds of models, and
 they may come from different providers.
 """
 
+import hashlib
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from typing import Protocol
@@ -16,6 +17,13 @@ class Prompt:
 
     system: str
     user: str
+    # Says in metrics and traces what the model was asked to do.
+    name: str = "other"
+
+    @property
+    def version(self) -> str:
+        """Changes with every edit of the rules, so it can never be forgotten."""
+        return hashlib.sha256(self.system.encode()).hexdigest()[:8]
 
 
 class ChatProvider(Protocol):

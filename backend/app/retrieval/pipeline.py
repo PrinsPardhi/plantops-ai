@@ -17,6 +17,12 @@ from uuid import UUID
 from app.config.retrieval import RetrievalSettings, RetrievalStrategy
 from app.core.exceptions import AppError
 from app.graph.retriever import GraphRetriever
+from app.observability.metrics import (
+    RETRIEVAL_DURATION,
+    RETRIEVAL_STAGE_DURATION,
+    RETRIEVALS,
+)
+from app.observability.tracing import mark_failed, tracer
 from app.retrieval.fusion import reciprocal_rank_fusion
 from app.retrieval.parent_context import ParentContextLoader, keep_best_chunk_per_parent
 from app.retrieval.query_planning import (
@@ -94,11 +100,18 @@ class Diagnostics:
     @contextmanager
     def measure(self, name: str) -> Iterator[None]:
         started_at = time.perf_counter()
-        try:
-            yield
-        finally:
-            duration = (time.perf_counter() - started_at) * 1000
-            self.stages.append(Stage(name, round(duration, 1)))
+        with tracer.start_as_current_span(
+            f"retrieval.{name}", record_exception=False, set_status_on_exception=False
+        ):
+            try:
+                yield
+            except AppError as error:
+                mark_failed(error)
+                raise
+            finally:
+                duration = time.perf_counter() - started_at
+                RETRIEVAL_STAGE_DURATION.labels(name).observe(duration)
+                self.stages.append(Stage(name, round(duration * 1000, 1)))
 
 
 @dataclass(frozen=True)
@@ -137,6 +150,38 @@ class RetrievalPipeline:
     ) -> RetrievalResult:
         """Return the best chunks. ``strategy`` and ``top_k`` default to the settings."""
         strategy = strategy or self._settings.strategy
+        started_at = time.perf_counter()
+        outcome = "failed"
+        with tracer.start_as_current_span(
+            "retrieval",
+            attributes={
+                "plantops.retrieval.strategy": strategy,
+                "langfuse.observation.type": "retriever",
+            },
+            record_exception=False,
+            set_status_on_exception=False,
+        ) as span:
+            try:
+                result = await self._run(question, filters, strategy, top_k)
+                outcome = "found" if result.chunks else "empty"
+                # Neither the question nor the texts: they are user data.
+                span.set_attribute("plantops.retrieval.results", len(result.chunks))
+                span.set_attribute("plantops.retrieval.warnings", result.diagnostics.warnings)
+                return result
+            except AppError as error:
+                mark_failed(error)
+                raise
+            finally:
+                RETRIEVALS.labels(strategy, outcome).inc()
+                RETRIEVAL_DURATION.labels(strategy).observe(time.perf_counter() - started_at)
+
+    async def _run(
+        self,
+        question: str,
+        filters: SearchFilter,
+        strategy: RetrievalStrategy,
+        top_k: int | None,
+    ) -> RetrievalResult:
         techniques = select_techniques(strategy, self._settings)
         diagnostics = Diagnostics(strategy)
 

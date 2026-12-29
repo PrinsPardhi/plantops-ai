@@ -27,8 +27,11 @@ $groups = @{
         # .env.example has no passwords, so provide throwaway values for validation.
         $env:POSTGRES_PASSWORD = 'validation-only'
         $env:NEO4J_PASSWORD = 'validation-only'
-        docker compose --env-file "$root\.env.example" -f "$root\infrastructure\docker\docker-compose.yml" config --quiet
-        if ($LASTEXITCODE) { throw 'Compose file is invalid' }
+        $env:GRAFANA_PASSWORD = 'validation-only'
+        foreach ($file in 'docker-compose.yml', 'docker-compose.observability.yml') {
+            docker compose --env-file "$root\.env.example" -f "$root\infrastructure\docker\$file" config --quiet
+            if ($LASTEXITCODE) { throw "$file is invalid" }
+        }
     }
 }
 

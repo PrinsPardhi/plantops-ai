@@ -9,8 +9,10 @@ START -> supervisor -> research, sql, graph (in parallel, only those needed)
          supervisor -> draft_task -> wait_for_approval -> save_task -> END
 """
 
-from collections.abc import Mapping
-from typing import Literal
+import functools
+import time
+from collections.abc import Awaitable, Callable, Mapping
+from typing import Any, Literal
 
 from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.graph import END, START, StateGraph
@@ -34,6 +36,8 @@ from app.agents.state import (
 from app.agents.supervisor import supervisor
 from app.agents.task_planner import draft_task, save_task, wait_for_approval
 from app.agents.worker import Gather, create_worker, is_temporary
+from app.observability.metrics import AGENT_STEP_DURATION
+from app.observability.tracing import agent_span, mark_failed
 
 type AgentWorkflow = CompiledStateGraph[AgentState, AgentContext, AgentState, AgentState]
 
@@ -53,15 +57,16 @@ def create_workflow(
     # Steps that call the model directly. The workers have their own retries.
     retry = RetryPolicy(max_attempts=2, retry_on=is_temporary)
     builder = StateGraph(AgentState, context_schema=AgentContext)
-    builder.add_node("supervisor", supervisor, retry_policy=retry)
+    builder.add_node("supervisor", _observed("supervisor", supervisor), retry_policy=retry)
     for agent, gather in workers.items():
-        builder.add_node(agent.value, create_worker(agent, gather), input_schema=WorkerInput)
-    builder.add_node("analysis", analysis, retry_policy=retry)
-    builder.add_node("reviewer", reviewer, retry_policy=retry)
+        worker = _observed(agent.value, create_worker(agent, gather))
+        builder.add_node(agent.value, worker, input_schema=WorkerInput)
+    builder.add_node("analysis", _observed("analysis", analysis), retry_policy=retry)
+    builder.add_node("reviewer", _observed("reviewer", reviewer), retry_policy=retry)
     builder.add_node("answer", answer)
-    builder.add_node("draft_task", draft_task, retry_policy=retry)
+    builder.add_node("draft_task", _observed("task_planner", draft_task), retry_policy=retry)
     builder.add_node("wait_for_approval", wait_for_approval)
-    builder.add_node("save_task", save_task)
+    builder.add_node("save_task", _observed("save_task", save_task))
 
     worker_names = [agent.value for agent in workers]
     builder.add_edge(START, "supervisor")
@@ -79,6 +84,30 @@ def create_workflow(
     workflow = builder.compile(checkpointer=checkpointer)
     workflow.step_timeout = step_timeout_seconds
     return workflow
+
+
+def _observed[**Args](
+    name: str, step: Callable[Args, Awaitable[dict[str, Any]]]
+) -> Callable[Args, Awaitable[dict[str, Any]]]:
+    """Measure a step. LangGraph still sees the parameters of the original function."""
+
+    @functools.wraps(step)
+    async def run(*args: Args.args, **kwargs: Args.kwargs) -> dict[str, Any]:
+        started_at = time.perf_counter()
+        with agent_span(name):
+            try:
+                result = await step(*args, **kwargs)
+                for error in result.get("errors", []):
+                    # Workers report their errors instead of raising them.
+                    mark_failed(RuntimeError(error["agent"]))
+                return result
+            except Exception as error:
+                mark_failed(error)
+                raise
+            finally:
+                AGENT_STEP_DURATION.labels(name).observe(time.perf_counter() - started_at)
+
+    return run
 
 
 def _start_work(state: AgentState) -> list[Send] | Literal["draft_task"]:

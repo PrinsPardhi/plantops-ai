@@ -9,12 +9,14 @@ from collections.abc import AsyncIterator, Iterator
 from contextlib import contextmanager
 
 import openai
-from langchain_core.messages import BaseMessage, HumanMessage, SystemMessage
+from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, SystemMessage
 from langchain_openai import ChatOpenAI, OpenAIEmbeddings
 from pydantic import SecretStr
 
 from app.ai.interfaces import Prompt
 from app.core.exceptions import AppError
+from app.observability.generations import Generation, GenerationRecorder
+from app.observability.tracing import mark_failed, tracer
 
 logger = logging.getLogger(__name__)
 
@@ -32,13 +34,18 @@ class DeepInfraChat:
         model: str,
         timeout_seconds: float,
         max_tokens: int,
+        recorder: GenerationRecorder,
     ) -> None:
+        self._name = model
+        self._recorder = recorder
         self._model = ChatOpenAI(
             api_key=api_key,
             base_url=base_url,
             model=model,
             timeout=timeout_seconds,
             max_retries=2,
+            # Also report the number of tokens at the end of a streamed answer.
+            stream_usage=True,
             # Stay close to the sources instead of being creative.
             temperature=0,
             # Sent as is, because LangChain would rename it to a newer OpenAI-only parameter.
@@ -46,14 +53,18 @@ class DeepInfraChat:
         )
 
     async def generate(self, prompt: Prompt) -> str:
-        with _translate_errors():
+        with self._recorder.record(prompt, model=self._name) as generation, _translate_errors():
             message = await self._model.ainvoke(_to_messages(prompt))
-            return str(message.text)
+            _save_usage(generation, message)
+            generation.output = str(message.text)
+            return generation.output
 
     async def stream(self, prompt: Prompt) -> AsyncIterator[str]:
-        with _translate_errors():
+        with self._recorder.record(prompt, model=self._name) as generation, _translate_errors():
             async for chunk in self._model.astream(_to_messages(prompt)):
+                _save_usage(generation, chunk)
                 if chunk.text:
+                    generation.output += str(chunk.text)
                     yield str(chunk.text)
 
 
@@ -76,16 +87,38 @@ class DeepInfraEmbeddings:
         )
 
     async def embed_documents(self, texts: list[str]) -> list[list[float]]:
-        with _translate_errors():
+        with _embedding_span(), _translate_errors():
             return await self._model.aembed_documents(texts)
 
     async def embed_query(self, text: str) -> list[float]:
-        with _translate_errors():
+        with _embedding_span(), _translate_errors():
             return await self._model.aembed_query(text)
 
 
 def _to_messages(prompt: Prompt) -> list[BaseMessage]:
     return [SystemMessage(prompt.system), HumanMessage(prompt.user)]
+
+
+def _save_usage(generation: Generation, message: BaseMessage) -> None:
+    # A stream reports it once, in a chunk without text.
+    if isinstance(message, AIMessage) and message.usage_metadata:
+        generation.input_tokens = message.usage_metadata["input_tokens"]
+        generation.output_tokens = message.usage_metadata["output_tokens"]
+
+
+@contextmanager
+def _embedding_span() -> Iterator[None]:
+    with tracer.start_as_current_span(
+        "llm.embedding",
+        attributes={"langfuse.observation.type": "embedding"},
+        record_exception=False,
+        set_status_on_exception=False,
+    ):
+        try:
+            yield
+        except AppError as error:
+            mark_failed(error)
+            raise
 
 
 @contextmanager
